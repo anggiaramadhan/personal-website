@@ -49,7 +49,7 @@ export interface LabExperiment {
 
 export const LAB_PROFILE: LabProfile = {
   labCode: 'CURIOSITY LAB // 01',
-  name: 'Alex Rivera',
+  name: 'Anggia Riksa Ramadhan',
   initials: 'AR',
   role: 'Curious Builder & Lifelong Learner',
   location: 'Jakarta / Remote',
@@ -60,13 +60,16 @@ export const LAB_PROFILE: LabProfile = {
     'This little desk is my digital workbench where I collect things I’m learning, playful projects I’m tinkering with, and stories I want to share.',
     'Pull the hanging lamp, peek through the microscope or telescope, and feel free to drop a note anytime!',
   ],
-  email: 'hello@opticslab.example',
+  email: 'anggia.ramadhan@gmail.com',
   frequency: '142.8 MHz',
   socials: [
-    { label: 'GitHub', handle: '@alexrivera-lab', url: 'https://github.com' },
-    { label: 'X / Twitter', handle: '@alex_optics', url: 'https://x.com' },
-    { label: 'LinkedIn', handle: '/in/alexrivera', url: 'https://linkedin.com' },
-    { label: 'RSS Feed', handle: '/notes/rss.xml', url: '#notes' },
+    { label: 'Email', handle: 'anggia.ramadhan@gmail.com', url: 'mailto:anggia.ramadhan@gmail.com' },
+    { label: 'GitHub', handle: '@anggiariksa', url: 'https://github.com/anggiariksa' },
+    {
+      label: 'LinkedIn',
+      handle: 'Anggia Ramadhan',
+      url: 'https://id.linkedin.com/in/anggia-ramadhan-68a02a32',
+    },
   ],
   instruments: [
     {

@@ -719,7 +719,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
         }`}
         aria-hidden={hasPulledLamp}
         tabIndex={hasPulledLamp ? -1 : 0}
-        title="Pull the brass chain to switch between Day Programmer & Night Scientist!"
+        title="Pull the brass chain to switch between Day & Night mode!"
       >
         ← Pull me! 🌙
       </button>

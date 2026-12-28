@@ -24,7 +24,7 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
   const [activeSection, setActiveSection] = useState<BenchSection | null>(null);
   const [planetariumOpen, setPlanetariumOpen] = useState(false);
   const [speech, setSpeech] = useState(
-    'Programmer by day, scientist by night! Pull the hanging lamp to switch modes ✨'
+    'Programmer by day, curious science lover by night! Pull the lamp to switch ✨'
   );
 
   useEffect(() => {
@@ -44,8 +44,8 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
       const next = !prev;
       setSpeech(
         next
-          ? '🌙 Night Scientist mode! Pajamas on, lamp lit — time for experiments! 🔬'
-          : '☀️ Day Programmer mode! Casual sweater on — back to coding on the old desk! 💻'
+          ? '🌙 Night mode! Pajamas on, lamp lit — time for late-night science curiosity! 🔬'
+          : '☀️ Day mode! Casual sweater on — back to coding on the old desk! 💻'
       );
       return next;
     });
@@ -147,7 +147,7 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
           className="cartoon-pill pointer-events-auto inline-flex cursor-pointer items-center gap-2.5 rounded-full py-1 pr-4 pl-1.5 font-display text-sm font-bold tracking-tight sm:text-base"
         >
           <ScientistAvatar isNight={isNight} className="h-8 w-8 shrink-0" />
-          <span>{isNight ? `${firstName} · Night Scientist` : `${firstName} · Day Programmer`}</span>
+          <span>{isNight ? `${firstName} · Night Explorer` : `${firstName} · Programmer`}</span>
         </button>
 
         <nav className="pointer-events-auto flex items-center gap-2" aria-label="Main navigation">
@@ -177,7 +177,7 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
             type="button"
             onClick={toggleLamp}
             className="cartoon-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-amber-200 px-3.5 py-1.5 font-display text-sm font-bold text-[#2c211b]"
-            title="Switch between Day Programmer & Night Scientist"
+            title="Switch between Day Code & Night Lab mode"
           >
             {isNight ? (
               <>

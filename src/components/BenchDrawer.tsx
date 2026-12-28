@@ -131,9 +131,7 @@ export const BenchDrawer: React.FC<BenchDrawerProps> = ({
                     <div>
                       <h2 className="font-display text-3xl font-bold">{profile.name}</h2>
                       <p className="text-sm font-medium text-[var(--lab-ink-muted)]">
-                        {isNight
-                          ? `Night Scientist · ${profile.location}`
-                          : `Day Programmer · ${profile.location}`}
+                        {profile.role} · {profile.location}
                       </p>
                     </div>
                   </div>
@@ -316,7 +314,7 @@ export const BenchDrawer: React.FC<BenchDrawerProps> = ({
                   </div>
 
                   {/* Social Buttons */}
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     {profile.socials.map((soc) => (
                       <a
                         key={soc.label}
