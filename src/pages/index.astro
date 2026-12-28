@@ -1,0 +1,66 @@
+---
+import { getCollection } from 'astro:content';
+import LabLayout from '../layouts/LabLayout.astro';
+import { LabBench } from '../components/LabBench';
+import type { NoteSummary } from '../data/labData';
+
+function formatInline(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+
+function renderMarkdownBody(body: string): string {
+  const blocks = body.trim().split(/\n\s*\n/);
+  return blocks
+    .map((block) => {
+      const trimmed = block.trim();
+      if (trimmed.startsWith('## ')) {
+        return `<h2>${formatInline(trimmed.slice(3))}</h2>`;
+      }
+      if (trimmed.startsWith('> ')) {
+        const quote = trimmed
+          .split('\n')
+          .map((l) => l.replace(/^>\s?/, ''))
+          .join(' ');
+        return `<blockquote>${formatInline(quote)}</blockquote>`;
+      }
+      if (trimmed.startsWith('- ') || /^\d+\.\s/.test(trimmed)) {
+        const items = trimmed
+          .split('\n')
+          .map((line) => line.replace(/^(-|\d+\.)\s+/, ''))
+          .map((item) => `<li>${formatInline(item)}</li>`)
+          .join('');
+        return `<ul>${items}</ul>`;
+      }
+      return `<p>${formatInline(trimmed.replace(/\n/g, ' '))}</p>`;
+    })
+    .join('\n');
+}
+
+const rawNotes = await getCollection('notes');
+const sortedNotes: NoteSummary[] = rawNotes
+  .sort((a, b) => b.data.date.localeCompare(a.data.date))
+  .map((entry) => ({
+    slug: entry.id.replace(/\.mdx?$/, ''),
+    logId: entry.data.logId,
+    title: entry.data.title,
+    subtitle: entry.data.subtitle,
+    date: entry.data.date,
+    readTime: entry.data.readTime,
+    tags: entry.data.tags,
+    wavelength: entry.data.wavelength,
+    html: renderMarkdownBody(entry.body ?? ''),
+  }));
+---
+
+<LabLayout
+  title="Prof. Alex's Old Lab — Cozy Cartoon Science Desk & Notes"
+  description="An old, cozy cartoon scientist laboratory with antique desk apparatus, yellowed field notes, and a pull-chain lab lamp."
+>
+  <LabBench client:load notes={sortedNotes} />
+</LabLayout>

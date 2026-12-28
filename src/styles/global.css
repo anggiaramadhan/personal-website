@@ -1,0 +1,256 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", "Comic Sans MS", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  /* Old Dusty Daylight Antique Laboratory */
+  --lab-wall: #f3e8d2;
+  --lab-wall-stripe: rgba(112, 82, 52, 0.055);
+  --lab-wall-wainscot: #dfcca8;
+  --lab-card: #fcf6e8;
+  --lab-card-soft: #f2e4c7;
+  --lab-ink: #2c211b;
+  --lab-ink-muted: #685547;
+  --lab-outline: #2c211b;
+  --lab-desk-top: #a86f44;
+  --lab-desk-front: #84522f;
+  --lab-desk-drawer: #98623b;
+  --lab-desk-grain: rgba(44, 33, 27, 0.16);
+  --lab-shelf: #925f3a;
+  --lab-brass: #e2b453;
+  --lab-shadow: 0 5px 0 #2c211b;
+  --lab-shadow-sm: 0 3px 0 #2c211b;
+}
+
+[data-theme="night"] {
+  /* Cozy Late-Night Candle/Lamplit Antique Lab */
+  --lab-wall: #241d1c;
+  --lab-wall-stripe: rgba(255, 224, 168, 0.04);
+  --lab-wall-wainscot: #1b1514;
+  --lab-card: #332925;
+  --lab-card-soft: #3f322c;
+  --lab-ink: #f8ecd5;
+  --lab-ink-muted: #cab79e;
+  --lab-outline: #130e0c;
+  --lab-desk-top: #6e452a;
+  --lab-desk-front: #50311d;
+  --lab-desk-drawer: #613c24;
+  --lab-desk-grain: rgba(19, 14, 12, 0.35);
+  --lab-shelf: #5c3a23;
+  --lab-brass: #d4a443;
+  --lab-shadow: 0 5px 0 #130e0c;
+  --lab-shadow-sm: 0 3px 0 #130e0c;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--lab-wall);
+  color: var(--lab-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.45s ease, color 0.35s ease;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Vintage Striped Plaster Wallpaper + Subtle Aged Speckle */
+.vintage-lab-wall {
+  background-color: var(--lab-wall);
+  background-image:
+    radial-gradient(var(--lab-wall-stripe) 1.6px, transparent 1.6px),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 44px,
+      var(--lab-wall-stripe) 44px,
+      var(--lab-wall-stripe) 48px
+    );
+  background-size: 26px 26px, 48px 100%;
+}
+
+/* Aged Wood Desk Surface with Subtle Cartoon Plank Grain */
+.vintage-wood-top {
+  background-color: var(--lab-desk-top);
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 11px,
+      var(--lab-desk-grain) 11px,
+      var(--lab-desk-grain) 13px
+    );
+}
+
+.vintage-wood-front {
+  background-color: var(--lab-desk-front);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 120px,
+      var(--lab-desk-grain) 120px,
+      var(--lab-desk-grain) 122px
+    );
+}
+
+@layer components {
+  /* Crisp Cartoon Parchment Pill & Card Buttons */
+  .cartoon-pill {
+    background: var(--lab-card);
+    color: var(--lab-ink);
+    border: 2.5px solid var(--lab-outline);
+    box-shadow: var(--lab-shadow-sm);
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease,
+      background-color 0.2s ease;
+  }
+
+  .cartoon-pill:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 var(--lab-outline);
+  }
+
+  .cartoon-pill:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--lab-outline);
+  }
+
+  .cartoon-card {
+    background: var(--lab-card);
+    border: 2.5px solid var(--lab-outline);
+    box-shadow: var(--lab-shadow);
+  }
+}
+
+/* Gentle Cartoon Keyframes */
+@keyframes float-gentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes dust-mote {
+  0%,
+  100% {
+    transform: translate(0px, 0px);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate(8px, -12px);
+    opacity: 0.75;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12) rotate(10deg);
+  }
+}
+
+@keyframes blink-eyes {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+.animate-float-gentle {
+  animation: float-gentle 3.8s ease-in-out infinite;
+}
+
+.animate-dust {
+  animation: dust-mote 6.5s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: twinkle 2.8s ease-in-out infinite;
+}
+
+.cute-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink-eyes 4.2s ease-in-out infinite;
+}
+
+/* Scrollbar */
+.lab-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+.lab-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lab-scroll::-webkit-scrollbar-thumb {
+  background: rgba(104, 85, 71, 0.35);
+  border-radius: 999px;
+}
+
+/* Cozy Archival Blog Prose */
+.lab-prose h2 {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 1.6rem;
+  margin-bottom: 0.6rem;
+  color: var(--lab-ink);
+}
+
+.lab-prose p {
+  font-size: 0.98rem;
+  line-height: 1.75;
+  color: var(--lab-ink-muted);
+  margin-bottom: 1rem;
+}
+
+.lab-prose blockquote {
+  border: 2px solid var(--lab-outline);
+  background: var(--lab-card-soft);
+  padding: 0.85rem 1.1rem;
+  margin: 1.2rem 0;
+  border-radius: 1rem;
+  font-weight: 500;
+  color: var(--lab-ink);
+  box-shadow: var(--lab-shadow-sm);
+}
+
+.lab-prose code {
+  font-size: 0.86em;
+  background: var(--lab-card-soft);
+  border: 1.5px solid var(--lab-outline);
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.45rem;
+  color: var(--lab-ink);
+  font-weight: 600;
+}
+
+.lab-prose ul {
+  list-style: disc;
+  padding-left: 1.3rem;
+  margin-bottom: 1rem;
+  color: var(--lab-ink-muted);
+}
+
+.lab-prose li {
+  margin-bottom: 0.4rem;
+  line-height: 1.65;
+}
