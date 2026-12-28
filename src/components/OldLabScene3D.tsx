@@ -44,6 +44,7 @@ const ANCHOR_CONFIG: { id: string; worldPos: THREE.Vector3 }[] = [
   { id: 'scientist', worldPos: new THREE.Vector3(0.42, -1.35, 2.28) },
   { id: 'curiosityTool', worldPos: new THREE.Vector3(0.66, -0.08, 0.24) },
   { id: 'contact', worldPos: new THREE.Vector3(1.95, 1.46, -0.78) },
+  { id: 'telescopePeek', worldPos: new THREE.Vector3(3.38, 0.32, 0.62) },
 ];
 
 export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
@@ -649,7 +650,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
         const sx = Math.max(halfW + 10, Math.min(rect.width - halfW - 10, rawX));
         const sy = Math.max(76, Math.min(rect.height - 86, rawY));
         el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-        el.style.opacity = '1';
+        el.style.opacity = anchor.id === 'telescopePeek' ? nightPropScale.toFixed(2) : '1';
       }
 
       // Track swinging brass pull-weight directly for the auto-hiding "Pull me! 🌙" cue pill!
@@ -813,6 +814,23 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
         }`}
       >
         Say Hi! 💌
+      </button>
+      {/* 7. Night-Only Telescope Planetarium Peek Pill right beside the brass eyepiece */}
+      <button
+        ref={(el) => {
+          labelRefs.current.telescopePeek = el;
+        }}
+        type="button"
+        onClick={() => onAction('telescope')}
+        style={{ opacity: 0 }}
+        aria-hidden={!isNight}
+        tabIndex={isNight ? 0 : -1}
+        className={`cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full bg-amber-200 px-2.5 py-0.5 font-display text-[11px] font-bold whitespace-nowrap text-[#2c211b] sm:px-3 sm:py-1 sm:text-xs ${
+          !isNight ? 'pointer-events-none' : hoveredId === 'telescope' ? 'scale-105' : ''
+        }`}
+        title="Peek through the telescope into the Mini Planetarium!"
+      >
+        Peek Sky 🔭
       </button>
     </div>
   );

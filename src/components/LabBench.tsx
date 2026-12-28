@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Moon, Sun } from 'lucide-react';
 import { LAB_EXPERIMENTS, LAB_PROFILE, type NoteSummary } from '../data/labData';
 import { BenchDrawer, type BenchSection } from './BenchDrawer';
+import { PlanetariumModal } from './PlanetariumModal';
 import { ScientistAvatar } from './cartoon/ScientistMascot';
 import { CornerCobweb } from './cartoon/VintageLabProps';
 import { OldLabScene3D, type LabActionId } from './OldLabScene3D';
@@ -21,6 +22,7 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
   const [lampImpulseSeq, setLampImpulseSeq] = useState(0);
   const [scientistExcited, setScientistExcited] = useState(false);
   const [activeSection, setActiveSection] = useState<BenchSection | null>(null);
+  const [planetariumOpen, setPlanetariumOpen] = useState(false);
   const [speech, setSpeech] = useState(
     'Programmer by day, scientist by night! Pull the hanging lamp to switch modes ✨'
   );
@@ -105,7 +107,8 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
       } else if (id === 'sprout') {
         setSpeech('Boing! My little shelf sprout keeps me company day & night 🌱');
       } else if (id === 'telescope') {
-        setSpeech('Peeking through my telescope out the open window — clear starry sky! 🔭🌙');
+        setSpeech('Peering through the brass telescope — the night sky is awesome! 🔭✨');
+        setPlanetariumOpen(true);
       } else if (id === 'windowPlant') {
         setSpeech('Fresh breeze & afternoon sun by the open window — best coding spot! 🪴☀️');
       }
@@ -220,6 +223,9 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
         experiments={LAB_EXPERIMENTS}
         notes={notes}
       />
+
+      {/* Interactive Brass Telescope Mini Planetarium */}
+      <PlanetariumModal open={planetariumOpen} onClose={() => setPlanetariumOpen(false)} />
     </div>
   );
 };
