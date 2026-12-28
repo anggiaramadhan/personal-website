@@ -48,17 +48,17 @@ export interface LabExperiment {
 }
 
 export const LAB_PROFILE: LabProfile = {
-  labCode: 'OPTICS LAB // 01',
+  labCode: 'CURIOSITY LAB // 01',
   name: 'Alex Rivera',
   initials: 'AR',
-  role: 'Creative Engineer & Interface Researcher',
+  role: 'Curious Builder & Lifelong Learner',
   location: 'Jakarta / Remote',
-  status: 'IN LAB · OPEN TO COLLAB',
-  tagline: 'Building tactile digital instruments where physics, optics, and software meet.',
+  status: 'ALWAYS LEARNING · OPEN TO CHAT',
+  tagline: 'A curious tinkerer who loves learning how things work and sharing notes along the way.',
   bio: [
-    'Welcome to Bench 01. I design and engineer interactive web software, visual tools, and playful systems inspired by real-world scientific apparatus.',
-    'My work sits at the intersection of frontend architecture, computational physics, and calm editorial design — turning abstract concepts into things you can poke, bend, and observe directly in the browser.',
-    'When I am not shipping products or tuning spring curves, I write field notes on optics simulations, interface craft, and building resilient software.',
+    'Hi! I’m a curious builder who genuinely loves to learn — whether it’s picking apart how software works, sketching small physics experiments, or taking notes in a cozy old study.',
+    'This little desk is my digital workbench where I collect things I’m learning, playful projects I’m tinkering with, and stories I want to share.',
+    'Pull the hanging lamp, peek through the microscope or telescope, and feel free to drop a note anytime!',
   ],
   email: 'hello@opticslab.example',
   frequency: '142.8 MHz',

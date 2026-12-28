@@ -8,6 +8,7 @@ export type BenchSection = 'about' | 'notes' | 'experiments' | 'contact';
 
 interface BenchDrawerProps {
   activeSection: BenchSection | null;
+  isNight?: boolean;
   onSelectSection: (section: BenchSection) => void;
   onClose: () => void;
   profile: LabProfile;
@@ -16,7 +17,7 @@ interface BenchDrawerProps {
 }
 
 const TABS: { id: BenchSection; emoji: string; label: string }[] = [
-  { id: 'about', emoji: '🧑‍🔬', label: 'About' },
+  { id: 'about', emoji: '🤓', label: 'About' },
   { id: 'notes', emoji: '📜', label: 'Notes' },
   { id: 'experiments', emoji: '🧪', label: 'Apparatus' },
   { id: 'contact', emoji: '💌', label: 'Say Hi' },
@@ -24,6 +25,7 @@ const TABS: { id: BenchSection; emoji: string; label: string }[] = [
 
 export const BenchDrawer: React.FC<BenchDrawerProps> = ({
   activeSection,
+  isNight = false,
   onSelectSection,
   onClose,
   profile,
@@ -123,13 +125,15 @@ export const BenchDrawer: React.FC<BenchDrawerProps> = ({
             <div className="lab-scroll flex-1 overflow-y-auto px-6 py-6 sm:px-8">
               {activeSection === 'about' && (
                 <div className="space-y-5">
-                  {/* Your Cartoon Scientist Identity Badge */}
+                  {/* Your Cartoon Dual-Mode Identity Badge */}
                   <div className="flex items-center gap-4">
-                    <ScientistAvatar className="h-18 w-18 shrink-0" />
+                    <ScientistAvatar isNight={isNight} className="h-18 w-18 shrink-0" />
                     <div>
                       <h2 className="font-display text-3xl font-bold">{profile.name}</h2>
                       <p className="text-sm font-medium text-[var(--lab-ink-muted)]">
-                        {profile.role} · {profile.location}
+                        {isNight
+                          ? `Night Scientist · ${profile.location}`
+                          : `Day Programmer · ${profile.location}`}
                       </p>
                     </div>
                   </div>

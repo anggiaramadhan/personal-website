@@ -4,6 +4,7 @@ import {
   POTION_COLORS_3D,
   createDeskApparatus3D,
   createOldLabDiorama,
+  createProgrammerDesk3D,
   createSeatedScientist3D,
   createVintageLamp3D,
   makeDustSpriteTexture,
@@ -14,30 +15,33 @@ export type LabActionId =
   | 'experiments'
   | 'notes'
   | 'microscope'
+  | 'duck'
   | 'contact'
   | 'lamp'
   | 'chalkboard'
   | 'sprout'
-  | 'telescope';
+  | 'telescope'
+  | 'windowPlant';
 
 interface OldLabScene3DProps {
   isNight: boolean;
   microscopeLit: boolean;
   flavorIndex: number;
+  codeThemeIndex: number;
   noteCount: number;
   lampImpulseSeq: number;
   scientistExcited: boolean;
   onAction: (id: LabActionId) => void;
-  onMixPotion: () => void;
+  onQuickDeskAction: () => void;
 }
 
 // 3D anchor points for the crisp 2D cartoon pill labels on the diagonal desk & stool
 const ANCHOR_CONFIG: { id: string; worldPos: THREE.Vector3 }[] = [
   { id: 'experiments', worldPos: new THREE.Vector3(-2.32, -0.26, 0.72) },
-  { id: 'mix', worldPos: new THREE.Vector3(-1.55, 1.44, -0.14) },
+  { id: 'quickAction', worldPos: new THREE.Vector3(-1.55, 1.44, -0.14) },
   { id: 'notes', worldPos: new THREE.Vector3(-0.68, -0.14, 0.88) },
   { id: 'scientist', worldPos: new THREE.Vector3(0.42, -1.35, 2.28) },
-  { id: 'microscope', worldPos: new THREE.Vector3(0.66, -0.08, 0.24) },
+  { id: 'curiosityTool', worldPos: new THREE.Vector3(0.66, -0.08, 0.24) },
   { id: 'contact', worldPos: new THREE.Vector3(1.95, 1.46, -0.78) },
 ];
 
@@ -45,11 +49,12 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
   isNight,
   microscopeLit,
   flavorIndex,
+  codeThemeIndex,
   noteCount,
   lampImpulseSeq,
   scientistExcited,
   onAction,
-  onMixPotion,
+  onQuickDeskAction,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -61,15 +66,25 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     isNight,
     microscopeLit,
     flavorIndex,
+    codeThemeIndex,
     scientistExcited,
     onAction,
   });
-  stateRef.current = { isNight, microscopeLit, flavorIndex, scientistExcited, onAction };
+  stateRef.current = {
+    isNight,
+    microscopeLit,
+    flavorIndex,
+    codeThemeIndex,
+    scientistExcited,
+    onAction,
+  };
 
   const lampPhysicsRef = useRef({ angle: 0.05, velocity: 0.42 });
   const sproutBounceRef = useRef(0);
   const chalkBounceRef = useRef(0);
   const telescopeBounceRef = useRef(0);
+  const plantBounceRef = useRef(0);
+  const duckBounceRef = useRef(0);
   const mixBurstRef = useRef(0);
   const sciPopRef = useRef(0);
   const scopeFocusRef = useRef(0);
@@ -78,12 +93,13 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
   useEffect(() => {
     if (lampImpulseSeq > 0) {
       lampPhysicsRef.current.velocity += lampPhysicsRef.current.angle >= 0 ? -1.45 : 1.45;
+      sciPopRef.current = 1.0;
     }
   }, [lampImpulseSeq]);
 
   useEffect(() => {
     mixBurstRef.current = 1.0;
-  }, [flavorIndex]);
+  }, [flavorIndex, codeThemeIndex]);
 
   useEffect(() => {
     scopeFocusRef.current = 1.0;
@@ -112,7 +128,6 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    // Flat clean sRGB tone mapping keeps 2D cel-shaded cartoon colors vibrant & true!
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.display = 'block';
@@ -125,8 +140,6 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     const nightBg = new THREE.Color(0x231b19);
     scene.background = dayBg.clone();
 
-    // Elevated 3/4 Diagonal Isometric Camera matching the user's sketch:
-    // Desk runs diagonally from lower-left -> upper-right; Scientist sits at lower-right!
     const camera = new THREE.PerspectiveCamera(27, 16 / 10, 0.1, 80);
     const baseCamPos = new THREE.Vector3(-7.6, 6.8, 8.9);
     const lookTarget = new THREE.Vector3(0.25, 0.52, 0.25);
@@ -134,10 +147,10 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     camera.lookAt(lookTarget);
 
     // Clean Cel-Shading Lighting Rig
-    const hemiLight = new THREE.HemisphereLight(0xfff9ea, 0x9c6e4b, 1.35);
+    const hemiLight = new THREE.HemisphereLight(0xfff9ea, 0x9c6e4b, 1.32);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff4d8, 1.55);
+    const sunLight = new THREE.DirectionalLight(0xfff4d8, 1.42);
     sunLight.position.set(5.8, 7.5, 4.2);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(1024, 1024);
@@ -150,12 +163,11 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
-    // Warm desk pool light in Night Lamp mode
-    const warmPoolLight = new THREE.PointLight(0xffd278, 0.1, 8.5, 1.4);
+    const warmPoolLight = new THREE.PointLight(0xffd278, 0.08, 8.5, 1.4);
     warmPoolLight.position.set(0.15, 1.9, 0.45);
     scene.add(warmPoolLight);
 
-    // Build Cel-Shaded 2D-Toon Isometric Diorama
+    // Build Shared Old Room, Lamp, Character, Night Science Desk, and Day Programmer Desk!
     const room = createOldLabDiorama();
     scene.add(room.group);
 
@@ -165,10 +177,37 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     const scientist = createSeatedScientist3D();
     scene.add(scientist.root);
 
-    const desk = createDeskApparatus3D();
-    scene.add(desk.apparatusGroup, desk.notesGroup, desk.microscopeGroup, desk.bottleGroup);
+    const scienceDesk = createDeskApparatus3D();
+    scene.add(
+      scienceDesk.apparatusGroup,
+      scienceDesk.notesGroup,
+      scienceDesk.microscopeGroup,
+      scienceDesk.bottleGroup
+    );
 
-    // Subtle 2D-style floating dust motes
+    const progDesk = createProgrammerDesk3D();
+    scene.add(
+      progDesk.monitorGroup,
+      progDesk.laptopGroup,
+      progDesk.duckGroup,
+      progDesk.coffeeMailGroup
+    );
+
+    // Initial visibility matched to Day (Programmer) vs Night (Scientist)
+    const initNight = stateRef.current.isNight;
+    const setModeVisibility = (nightMode: boolean) => {
+      scientist.casualOutfitMeshes.forEach((m) => (m.visible = !nightMode));
+      scientist.pajamaOutfitMeshes.forEach((m) => (m.visible = nightMode));
+      room.wallMat.map = nightMode ? room.nightWallTex : room.dayWallTex;
+      room.wallMat.needsUpdate = true;
+      room.windowSkyMat.map = nightMode ? room.nightSkyTex : room.daySkyTex;
+      room.windowSkyMat.needsUpdate = true;
+      room.chalkboardSlateMat.map = nightMode ? room.nightChalkTex : room.dayChalkTex;
+      room.chalkboardSlateMat.needsUpdate = true;
+    };
+    setModeVisibility(initNight);
+
+    // Floating 2D Dust Motes
     const dustCount = 42;
     const dustPositions = new Float32Array(dustCount * 3);
     const dustSeeds = new Float32Array(dustCount);
@@ -189,7 +228,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     });
     scene.add(new THREE.Points(dustGeo, dustMat));
 
-    // Responsive Framing (dynamically fits full diagonal desk + Scientist on phones, tablets & desktops!)
+    // Responsive Framing
     const updateSize = () => {
       const rect = container.getBoundingClientRect();
       const w = Math.max(1, rect.width);
@@ -215,28 +254,42 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     const ro = new ResizeObserver(updateSize);
     ro.observe(container);
 
-    // Raycasting & Smooth Mouse Parallax
+    // Raycasting & Smooth Mouse Parallax (dynamically picks only active mode's visible props!)
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2(0, 0);
     const smoothPointer = new THREE.Vector2(0, 0);
-    const interactiveRoots = [
-      scientist.root,
-      lamp.pivot,
-      desk.apparatusGroup,
-      desk.notesGroup,
-      desk.microscopeGroup,
-      desk.bottleGroup,
-      room.chalkboard,
-      room.sproutGroup,
-      room.telescopeGroup,
-    ];
 
     const pickInteractive = (clientX: number, clientY: number): LabActionId | null => {
       const rect = renderer.domElement.getBoundingClientRect();
       const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
       const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
-      const hits = raycaster.intersectObjects(interactiveRoots, true);
+
+      const roots = stateRef.current.isNight
+        ? [
+            scientist.root,
+            lamp.pivot,
+            scienceDesk.apparatusGroup,
+            scienceDesk.notesGroup,
+            scienceDesk.microscopeGroup,
+            scienceDesk.bottleGroup,
+            room.chalkboard,
+            room.sproutGroup,
+            room.telescopeGroup,
+          ]
+        : [
+            scientist.root,
+            lamp.pivot,
+            progDesk.monitorGroup,
+            progDesk.laptopGroup,
+            progDesk.duckGroup,
+            progDesk.coffeeMailGroup,
+            room.chalkboard,
+            room.sproutGroup,
+            room.dayWindowPlantGroup,
+          ];
+
+      const hits = raycaster.intersectObjects(roots, true);
       for (const hit of hits) {
         if (hit.object === lamp.beamMesh || hit.object.userData.isOutline) continue;
         const id = hit.object.userData.interactiveId as LabActionId | undefined;
@@ -263,6 +316,8 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       if (hit === 'sprout') sproutBounceRef.current = 1.0;
       if (hit === 'chalkboard') chalkBounceRef.current = 1.0;
       if (hit === 'telescope') telescopeBounceRef.current = 1.0;
+      if (hit === 'windowPlant') plantBounceRef.current = 1.0;
+      if (hit === 'duck') duckBounceRef.current = 1.0;
       if (hit === 'scientist') sciPopRef.current = 1.0;
       if (hit === 'lamp') {
         lampPhysicsRef.current.velocity += lampPhysicsRef.current.angle >= 0 ? -1.55 : 1.55;
@@ -273,13 +328,16 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
 
-    // Main Render Loop (Smooth camera + 2D "on-2s" stepped cel animation!)
+    // Main Render Loop
     let rafId = 0;
     let lastTime = performance.now();
     let elapsed = 0;
-    let nightBlend = stateRef.current.isNight ? 1 : 0;
+    let nightBlend = initNight ? 1 : 0;
+    let dayPropScale = initNight ? 0 : 1;
+    let nightPropScale = initNight ? 1 : 0;
     let scopeGlow = stateRef.current.microscopeLit ? 1 : 0;
-    let lastWallNight = false;
+    let lastNightFlag = initNight;
+    let lastCodeTheme = stateRef.current.codeThemeIndex;
     const projVec = new THREE.Vector3();
 
     const animate = (now: number) => {
@@ -287,27 +345,41 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       lastTime = now;
       elapsed += dt;
 
-      // 14 FPS quantized 2D cartoon animation beat ("animated on 2s" feel!)
+      // 14 FPS 2D cartoon animation cadence ("animated on 2s")
       const t2d = Math.floor(elapsed * 14) / 14;
 
       const {
         isNight: nightTarget,
         microscopeLit: scopeTarget,
         flavorIndex: fIdx,
+        codeThemeIndex: cIdx,
         scientistExcited: excited,
       } = stateRef.current;
 
-      // 1. Day <-> Cozy Night Lamp Transition
+      // 1. Day (Programmer) <-> Night (Scientist) Mode Transition!
       const targetNight = nightTarget ? 1 : 0;
-      nightBlend += (targetNight - nightBlend) * Math.min(1, dt * 4.5);
+      nightBlend += (targetNight - nightBlend) * Math.min(1, dt * 5.2);
 
-      if (nightTarget !== lastWallNight) {
-        lastWallNight = nightTarget;
-        room.wallMat.map = nightTarget ? room.nightWallTex : room.dayWallTex;
-        room.wallMat.needsUpdate = true;
-        room.windowSkyMat.map = nightTarget ? room.nightSkyTex : room.daySkyTex;
-        room.windowSkyMat.needsUpdate = true;
+      if (nightTarget !== lastNightFlag) {
+        lastNightFlag = nightTarget;
+        setModeVisibility(nightTarget);
       }
+
+      if (cIdx !== lastCodeTheme) {
+        lastCodeTheme = cIdx;
+        progDesk.monitorScreenMat.map =
+          progDesk.codeThemeTextures[cIdx % progDesk.codeThemeTextures.length];
+        progDesk.monitorScreenMat.needsUpdate = true;
+      }
+
+      // Snappy 2D cartoon pop-in / pop-out scales for Day Programmer vs Night Scientist props!
+      const targetDayScale = nightTarget ? 0 : 1;
+      const targetNightScale = nightTarget ? 1 : 0;
+      dayPropScale += (targetDayScale - dayPropScale) * Math.min(1, dt * 10);
+      nightPropScale += (targetNightScale - nightPropScale) * Math.min(1, dt * 10);
+
+      const showDay = dayPropScale > 0.025;
+      const showNight = nightPropScale > 0.025;
 
       const bgColor = dayBg.clone().lerp(nightBg, nightBlend);
       scene.background = bgColor;
@@ -341,98 +413,175 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       lp.angle += lp.velocity * dt;
       lamp.pivot.rotation.z = lp.angle + Math.sin(t2d * 1.2) * 0.014;
 
-      // 4. 2D-Style Stepped Animation on the Seated Cartoon Scientist!
+      // 4. 2D-Stepped Animation on the Seated Character (Casual Day / Pajama Night!)
       const sciHovered = hoveredRef.current === 'scientist';
       const isEngaged = sciHovered || excited;
 
-      // Cute 2D squash-and-stretch pop when excited/clicked
       sciPopRef.current = Math.max(0, sciPopRef.current - dt * 2.8);
-      const pop = Math.sin(sciPopRef.current * Math.PI) * 0.1;
+      const pop = Math.sin(sciPopRef.current * Math.PI) * 0.11;
       scientist.bodyGroup.scale.set(1 - pop * 0.6, 1 + pop, 1 - pop * 0.6);
       scientist.bodyGroup.position.y = 0.78 + Math.sin(t2d * 2.6) * 0.032;
 
-      // Head turns happily toward the viewer when engaged, or glances between desk & viewer!
       const targetHeadY = isEngaged ? -0.42 : -0.18 + smoothPointer.x * 0.3;
       const targetHeadX = isEngaged ? -0.14 : 0.04 - smoothPointer.y * 0.12;
       scientist.headGroup.rotation.y += (targetHeadY - scientist.headGroup.rotation.y) * Math.min(1, dt * 7);
       scientist.headGroup.rotation.x += (targetHeadX - scientist.headGroup.rotation.x) * Math.min(1, dt * 7);
       scientist.headGroup.rotation.z = Math.sin(t2d * 1.8) * 0.04;
 
-      // Snappy 2D Cartoon Blink
       const blinkCycle = t2d % 3.6;
       scientist.eyesGroup.scale.y = blinkCycle > 3.45 ? 0.12 : 1.0;
 
-      // Left hand waves happily on hover/click; right hand gently tinkers on the desk!
       scientist.waveArmPivot.rotation.z = isEngaged
         ? Math.sin(t2d * 10.5) * 0.34
         : Math.sin(t2d * 2.2) * 0.05;
-      scientist.tinkerArmPivot.rotation.x = Math.sin(t2d * 3.8) * 0.09;
+      // Faster cute typing hand motion by day, gentle stirring/tinkering by night!
+      scientist.tinkerArmPivot.rotation.x = nightTarget
+        ? Math.sin(t2d * 3.6) * 0.09
+        : Math.sin(t2d * 8.5) * 0.075;
 
-      // 5. Bubbling Flask Apparatus (2D-stepped bubble rise + color swap!)
-      const flavor = POTION_COLORS_3D[fIdx % POTION_COLORS_3D.length];
-      desk.potionMat.color.lerp(new THREE.Color(flavor.hex), Math.min(1, dt * 7));
-      desk.potionMat.emissive.lerp(new THREE.Color(flavor.emissive), Math.min(1, dt * 7));
+      // 5. NIGHT SCIENTIST DESK PROPS (Flask, Leather Notes, Microscope, Bottle, Telescope)
+      scienceDesk.apparatusGroup.visible = showNight;
+      scienceDesk.notesGroup.visible = showNight;
+      scienceDesk.microscopeGroup.visible = showNight;
+      scienceDesk.bottleGroup.visible = showNight;
+      room.telescopeGroup.visible = showNight;
 
-      mixBurstRef.current = Math.max(0, mixBurstRef.current - dt * 1.5);
-      const appHovered = hoveredRef.current === 'experiments';
-      desk.apparatusGroup.position.y += ((appHovered ? 0.11 : 0) - desk.apparatusGroup.position.y) * Math.min(1, dt * 11);
+      if (showNight) {
+        const ns = nightPropScale;
+        const flavor = POTION_COLORS_3D[fIdx % POTION_COLORS_3D.length];
+        scienceDesk.potionMat.color.lerp(new THREE.Color(flavor.hex), Math.min(1, dt * 7));
+        scienceDesk.potionMat.emissive.lerp(new THREE.Color(flavor.emissive), Math.min(1, dt * 7));
 
-      const bubbleBoost = appHovered ? 1.8 : 1 + mixBurstRef.current * 1.6;
-      for (const b of desk.bubbles) {
-        const cyc = ((t2d * b.speed * bubbleBoost + b.phase) % 1.0 + 1.0) % 1.0;
-        b.mesh.position.y = 0.4 + cyc * 1.12;
-        b.mesh.position.x = b.baseX + Math.sin(t2d * 3.5 + b.phase) * 0.035;
-        const sc = Math.sin(cyc * Math.PI) * 1.05;
-        b.mesh.scale.setScalar(Math.max(0.01, sc));
+        mixBurstRef.current = Math.max(0, mixBurstRef.current - dt * 1.5);
+        const appHovered = hoveredRef.current === 'experiments';
+        scienceDesk.apparatusGroup.scale.setScalar(ns);
+        scienceDesk.apparatusGroup.position.y +=
+          ((appHovered ? 0.11 : 0) - scienceDesk.apparatusGroup.position.y) * Math.min(1, dt * 11);
+
+        const bubbleBoost = appHovered ? 1.8 : 1 + mixBurstRef.current * 1.6;
+        for (const b of scienceDesk.bubbles) {
+          const cyc = ((t2d * b.speed * bubbleBoost + b.phase) % 1.0 + 1.0) % 1.0;
+          b.mesh.position.y = 0.4 + cyc * 1.12;
+          b.mesh.position.x = b.baseX + Math.sin(t2d * 3.5 + b.phase) * 0.035;
+          b.mesh.scale.setScalar(Math.max(0.01, Math.sin(cyc * Math.PI) * 1.05));
+        }
+
+        const notesHovered = hoveredRef.current === 'notes';
+        scienceDesk.notesGroup.scale.setScalar(ns);
+        scienceDesk.notesGroup.position.y +=
+          ((notesHovered ? 0.11 : 0) - scienceDesk.notesGroup.position.y) * Math.min(1, dt * 11);
+        scienceDesk.quillGroup.rotation.z =
+          Math.sin(t2d * (notesHovered ? 7.5 : 2.2)) * (notesHovered ? 0.16 : 0.05);
+
+        const scopeHovered = hoveredRef.current === 'microscope';
+        scopeFocusRef.current = Math.max(0, scopeFocusRef.current - dt * 1.9);
+        const focusPulse = Math.sin(scopeFocusRef.current * Math.PI);
+        scopeGlow += ((scopeTarget ? 1 : 0) - scopeGlow) * Math.min(1, dt * 8);
+
+        scienceDesk.microscopeGroup.position.y +=
+          ((scopeHovered ? 0.1 : 0) - scienceDesk.microscopeGroup.position.y) * Math.min(1, dt * 11);
+        scienceDesk.microscopeGroup.scale.set(
+          ns * (1 - focusPulse * 0.08),
+          ns * (1 + focusPulse * 0.1),
+          ns * (1 - focusPulse * 0.08)
+        );
+        scienceDesk.microscopeKnob.rotation.y =
+          t2d * (scopeTarget ? 1.4 : 0.2) + scopeFocusRef.current * 4.5;
+        scienceDesk.microscopeBarrel.position.y =
+          0.94 + Math.sin(t2d * 2.2) * (scopeTarget ? 0.025 : 0.006) + focusPulse * 0.06;
+        scienceDesk.specimenGlowMat.color.copy(
+          new THREE.Color(0x4a5d54).lerp(new THREE.Color(0x74f5b4), scopeGlow)
+        );
+        (scienceDesk.specimenBeam.material as THREE.MeshBasicMaterial).opacity = scopeGlow * 0.34;
+        scienceDesk.specimenBeam.visible = scopeGlow > 0.03;
+        scienceDesk.microscopeSparkles.scale.setScalar(Math.max(0.001, scopeGlow));
+        scienceDesk.microscopeSparkles.visible = scopeGlow > 0.03;
+        scienceDesk.microscopeSparkles.position.y = 1.48 + Math.sin(t2d * 2.8) * 0.05;
+        scienceDesk.microscopeSparkles.rotation.y = t2d * 1.9;
+
+        const bottleHovered = hoveredRef.current === 'contact';
+        scienceDesk.bottleGroup.scale.setScalar(ns);
+        scienceDesk.bottleGroup.position.y +=
+          ((bottleHovered ? 0.11 : 0) - scienceDesk.bottleGroup.position.y) * Math.min(1, dt * 11);
+        scienceDesk.bottleGroup.rotation.z = bottleHovered
+          ? Math.sin(t2d * 9) * 0.09
+          : Math.sin(t2d * 1.6) * 0.02;
+        scienceDesk.bottleSparkles.position.y = Math.sin(t2d * 3.2) * 0.06;
+        scienceDesk.bottleSparkles.rotation.y = t2d * (bottleHovered ? 3.5 : 1.2);
+
+        const teleHovered = hoveredRef.current === 'telescope';
+        telescopeBounceRef.current = Math.max(0, telescopeBounceRef.current - dt * 2.0);
+        const telePop = Math.sin(telescopeBounceRef.current * Math.PI);
+        room.telescopeGroup.scale.set(
+          ns * (1 - telePop * 0.07),
+          ns * (1 + telePop * 0.1),
+          ns * (1 - telePop * 0.07)
+        );
+        room.telescopeTubePivot.rotation.y =
+          Math.sin(t2d * (teleHovered ? 3.8 : 0.9)) * (teleHovered ? 0.14 : 0.04) +
+          Math.sin(telescopeBounceRef.current * Math.PI * 2) * 0.12;
+        room.telescopeTubePivot.rotation.x = Math.cos(t2d * 1.1) * 0.03;
+        room.telescopeStars.scale.setScalar(1 + telePop * 0.35);
+        room.telescopeStars.rotation.z = t2d * 1.8;
       }
 
-      // 6. Weathered Field Notes & Bobbing Feather Quill
-      const notesHovered = hoveredRef.current === 'notes';
-      desk.notesGroup.position.y += ((notesHovered ? 0.11 : 0) - desk.notesGroup.position.y) * Math.min(1, dt * 11);
-      desk.quillGroup.rotation.z = Math.sin(t2d * (notesHovered ? 7.5 : 2.2)) * (notesHovered ? 0.16 : 0.05);
+      // 6. DAYTIME PROGRAMMER DESK PROPS (Monitor, Laptop, Rubber Duck, Coffee & Mail, Floor Plant)
+      progDesk.monitorGroup.visible = showDay;
+      progDesk.laptopGroup.visible = showDay;
+      progDesk.duckGroup.visible = showDay;
+      progDesk.coffeeMailGroup.visible = showDay;
+      room.dayWindowPlantGroup.visible = showDay;
 
-      // 7. Antique Brass Microscope (Focus Dial Spin, Barrel Slide & Glowing Specimen!)
-      const scopeHovered = hoveredRef.current === 'microscope';
-      scopeFocusRef.current = Math.max(0, scopeFocusRef.current - dt * 1.9);
-      const focusPulse = Math.sin(scopeFocusRef.current * Math.PI);
-      const targetGlow = scopeTarget ? 1 : 0;
-      scopeGlow += (targetGlow - scopeGlow) * Math.min(1, dt * 8);
+      if (showDay) {
+        const ds = dayPropScale;
+        const monHovered = hoveredRef.current === 'experiments';
+        mixBurstRef.current = Math.max(0, mixBurstRef.current - dt * 1.8);
+        const themePop = Math.sin(mixBurstRef.current * Math.PI) * 0.07;
+        progDesk.monitorGroup.scale.set(ds * (1 + themePop), ds * (1 - themePop * 0.5), ds * (1 + themePop));
+        progDesk.monitorGroup.position.y +=
+          ((monHovered ? 0.1 : 0) - progDesk.monitorGroup.position.y) * Math.min(1, dt * 11);
 
-      // Cute 2D squash-and-stretch pop on tap + hover lift
-      desk.microscopeGroup.position.y +=
-        ((scopeHovered ? 0.1 : 0) - desk.microscopeGroup.position.y) * Math.min(1, dt * 11);
-      desk.microscopeGroup.scale.set(
-        1 - focusPulse * 0.08,
-        1 + focusPulse * 0.1,
-        1 - focusPulse * 0.08
-      );
-      // Spin brass focus knob & gently slide optical barrel when focusing
-      desk.microscopeKnob.rotation.y = t2d * (scopeTarget ? 1.4 : 0.2) + scopeFocusRef.current * 4.5;
-      desk.microscopeBarrel.position.y =
-        0.94 + Math.sin(t2d * 2.2) * (scopeTarget ? 0.025 : 0.006) + focusPulse * 0.06;
+        const lapHovered = hoveredRef.current === 'notes';
+        progDesk.laptopGroup.scale.setScalar(ds);
+        progDesk.laptopGroup.position.y +=
+          ((lapHovered ? 0.1 : 0) - progDesk.laptopGroup.position.y) * Math.min(1, dt * 11);
+        progDesk.laptopLid.rotation.x = -0.24 + (lapHovered ? Math.sin(t2d * 6) * 0.05 : 0);
 
-      desk.specimenGlowMat.color.copy(
-        new THREE.Color(0x4a5d54).lerp(new THREE.Color(0x74f5b4), scopeGlow)
-      );
-      (desk.specimenBeam.material as THREE.MeshBasicMaterial).opacity = scopeGlow * 0.34;
-      desk.specimenBeam.visible = scopeGlow > 0.03;
+        const duckHovered = hoveredRef.current === 'duck';
+        duckBounceRef.current = Math.max(0, duckBounceRef.current - dt * 2.2);
+        const dPop = Math.sin(duckBounceRef.current * Math.PI);
+        progDesk.duckGroup.scale.setScalar(ds);
+        progDesk.duckGroup.position.y +=
+          ((duckHovered ? 0.1 : 0) - progDesk.duckGroup.position.y) * Math.min(1, dt * 11);
+        progDesk.duckBody.scale.set(1 + dPop * 0.14, 1 - dPop * 0.14, 1 + dPop * 0.14);
+        progDesk.duckBody.position.y = Math.abs(Math.sin(t2d * (duckHovered ? 7 : 2.2))) * (duckHovered ? 0.09 : 0.02);
+        progDesk.duckSparkles.position.y = 0.78 + Math.sin(t2d * 3) * 0.05;
+        progDesk.duckSparkles.rotation.y = t2d * (duckHovered ? 3.5 : 1.5);
 
-      desk.microscopeSparkles.scale.setScalar(Math.max(0.001, scopeGlow));
-      desk.microscopeSparkles.visible = scopeGlow > 0.03;
-      desk.microscopeSparkles.position.y = 1.48 + Math.sin(t2d * 2.8) * 0.05;
-      desk.microscopeSparkles.rotation.y = t2d * 1.9;
-      desk.microscopeSparkles.children.forEach((sp, idx) => {
-        sp.rotation.x = t2d * 2.2 + idx;
-      });
+        const mugHovered = hoveredRef.current === 'contact';
+        progDesk.coffeeMailGroup.scale.setScalar(ds);
+        progDesk.coffeeMailGroup.position.y +=
+          ((mugHovered ? 0.1 : 0) - progDesk.coffeeMailGroup.position.y) * Math.min(1, dt * 11);
+        for (const puff of progDesk.steamPuffs) {
+          const cyc = ((t2d * 0.42 + puff.phase) % 1.0 + 1.0) % 1.0;
+          puff.mesh.position.y = 0.44 + cyc * 0.56;
+          puff.mesh.position.x = puff.baseX + Math.sin(t2d * 3 + puff.phase) * 0.04;
+          puff.mesh.scale.setScalar(Math.max(0.01, Math.sin(cyc * Math.PI) * 1.05));
+        }
 
-      // 8. Corked Message Bottle + Sparkles
-      const bottleHovered = hoveredRef.current === 'contact';
-      desk.bottleGroup.position.y += ((bottleHovered ? 0.11 : 0) - desk.bottleGroup.position.y) * Math.min(1, dt * 11);
-      desk.bottleGroup.rotation.z = bottleHovered ? Math.sin(t2d * 9) * 0.09 : Math.sin(t2d * 1.6) * 0.02;
-      desk.bottleSparkles.position.y = Math.sin(t2d * 3.2) * 0.06;
-      desk.bottleSparkles.rotation.y = t2d * (bottleHovered ? 3.5 : 1.2);
+        const plantHovered = hoveredRef.current === 'windowPlant';
+        plantBounceRef.current = Math.max(0, plantBounceRef.current - dt * 2.4);
+        const pPop = Math.sin(plantBounceRef.current * Math.PI);
+        room.dayWindowPlantGroup.scale.set(
+          ds * (1 + pPop * 0.08),
+          ds * (1 - pPop * 0.07),
+          ds * (1 + pPop * 0.08)
+        );
+        room.dayWindowPlantGroup.rotation.z =
+          Math.sin(t2d * (plantHovered ? 5 : 1.5)) * (plantHovered ? 0.04 : 0.012);
+      }
 
-      // 9. Sprout & Chalkboard Playful 2D Bounce
+      // 7. Shared Shelf Sprout & Chalkboard Bounce
       if (sproutBounceRef.current > 0) {
         sproutBounceRef.current = Math.max(0, sproutBounceRef.current - dt * 2.5);
         const s = sproutBounceRef.current;
@@ -445,31 +594,11 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
 
       if (chalkBounceRef.current > 0) {
         chalkBounceRef.current = Math.max(0, chalkBounceRef.current - dt * 2.6);
-        room.chalkboard.rotation.z = 0.025 + Math.sin(chalkBounceRef.current * Math.PI * 3) * 0.06 * chalkBounceRef.current;
+        room.chalkboard.rotation.z =
+          0.025 + Math.sin(chalkBounceRef.current * Math.PI * 3) * 0.06 * chalkBounceRef.current;
       }
 
-      // Little Brass Telescope aimed at the Window (gentle sky-scan & star sparkles!)
-      const teleHovered = hoveredRef.current === 'telescope';
-      telescopeBounceRef.current = Math.max(0, telescopeBounceRef.current - dt * 2.0);
-      const telePop = Math.sin(telescopeBounceRef.current * Math.PI);
-      room.telescopeGroup.scale.set(
-        1 - telePop * 0.07,
-        1 + telePop * 0.1,
-        1 - telePop * 0.07
-      );
-      room.telescopeTubePivot.rotation.y =
-        Math.sin(t2d * (teleHovered ? 3.8 : 0.9)) * (teleHovered ? 0.14 : 0.04) +
-        Math.sin(telescopeBounceRef.current * Math.PI * 2) * 0.12;
-      room.telescopeTubePivot.rotation.x = Math.cos(t2d * 1.1) * 0.03;
-
-      const starScale = nightBlend > 0.3 || teleHovered || telescopeBounceRef.current > 0.05 ? 1 : 0.45;
-      room.telescopeStars.scale.setScalar(starScale + telePop * 0.35);
-      room.telescopeStars.rotation.z = t2d * 1.8;
-      room.telescopeStars.children.forEach((st, idx) => {
-        st.rotation.y = t2d * 2.4 + idx;
-      });
-
-      // 10. Drifting 2D Dust Motes
+      // 8. Drifting Dust Motes
       const posAttr = dustGeo.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < dustCount; i++) {
         const y = posAttr.getY(i) + dt * 0.05;
@@ -480,7 +609,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
 
       renderer.render(scene, camera);
 
-      // 11. Project 3D Desk & Scientist Anchors -> Screen-Space 2D Cartoon Pills (clamped inside viewport!)
+      // 9. Project 3D Desk & Mascot Anchors -> Clamped Screen-Space 2D Cartoon Pills
       const rect = renderer.domElement.getBoundingClientRect();
       for (const anchor of ANCHOR_CONFIG) {
         const el = labelRefs.current[anchor.id];
@@ -518,7 +647,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
         <div className="cartoon-card max-w-md rounded-3xl p-6">
           <p className="font-display text-lg font-bold">WebGL is unavailable in this browser.</p>
           <p className="mt-2 text-sm text-[var(--lab-ink-muted)]">
-            Use the top navigation pills to explore About, Notes, Apparatus, and Say Hi!
+            Use the top navigation pills to explore About, Notes, Projects, and Say Hi!
           </p>
         </div>
       </div>
@@ -531,7 +660,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       style={{ cursor: hoveredId ? 'pointer' : 'default' }}
       className="relative h-full w-full overflow-hidden select-none"
     >
-      {/* 3D-Projected Crisp Cartoon Desk & Scientist Label Pills */}
+      {/* 1. Left-Outer Pill: Projects (Day Monitor) <-> Apparatus (Night Flask) */}
       <button
         ref={(el) => {
           labelRefs.current.experiments = el;
@@ -543,25 +672,27 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
           hoveredId === 'experiments' ? 'scale-105 bg-amber-200 text-[#2c211b]' : ''
         }`}
       >
-        Apparatus
+        {isNight ? 'Apparatus' : 'Projects 💻'}
       </button>
 
+      {/* 2. Mini Quick Toy Pill: Theme! (Day Monitor) <-> Mix! (Night Flask) */}
       <button
         ref={(el) => {
-          labelRefs.current.mix = el;
+          labelRefs.current.quickAction = el;
         }}
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          onMixPotion();
+          onQuickDeskAction();
         }}
         style={{ opacity: 0 }}
         className="cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full bg-amber-200 px-2.5 py-0.5 font-display text-[11px] font-bold whitespace-nowrap text-[#2c211b]"
-        title="Mix potion color!"
+        title={isNight ? 'Mix potion color!' : 'Switch code editor theme!'}
       >
-        Mix! ✨
+        {isNight ? 'Mix! ✨' : 'Theme! ✨'}
       </button>
 
+      {/* 3. Left-Inner Pill: Dev Notes (Day Laptop) <-> Notes (Night Field Journal) */}
       <button
         ref={(el) => {
           labelRefs.current.notes = el;
@@ -576,6 +707,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
         Notes ({noteCount})
       </button>
 
+      {/* 4. Mascot Pill: About Me */}
       <button
         ref={(el) => {
           labelRefs.current.scientist = el;
@@ -590,20 +722,22 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
         About Me 👋
       </button>
 
+      {/* 5. Center-Right Curiosity Toy Pill: Debug Duck (Day) <-> Microscope (Night) */}
       <button
         ref={(el) => {
-          labelRefs.current.microscope = el;
+          labelRefs.current.curiosityTool = el;
         }}
         type="button"
-        onClick={() => onAction('microscope')}
+        onClick={() => onAction(isNight ? 'microscope' : 'duck')}
         style={{ opacity: 0 }}
         className={`cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full bg-amber-200 px-2.5 py-0.5 font-display text-[11px] font-bold whitespace-nowrap text-[#2c211b] sm:px-3.5 sm:py-1 sm:text-sm ${
-          hoveredId === 'microscope' ? 'scale-105' : ''
+          hoveredId === 'microscope' || hoveredId === 'duck' ? 'scale-105' : ''
         }`}
       >
-        {microscopeLit ? 'Microscope 🔬' : 'Focus Lens 🔬'}
+        {isNight ? (microscopeLit ? 'Microscope 🔬' : 'Focus Lens 🔬') : 'Debug 🦆'}
       </button>
 
+      {/* 6. Right-Outer Pill: Say Hi (Coffee & Mail by Day / Bottled Letter by Night) */}
       <button
         ref={(el) => {
           labelRefs.current.contact = el;

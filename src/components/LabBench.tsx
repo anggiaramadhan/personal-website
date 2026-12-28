@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Flame, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { LAB_EXPERIMENTS, LAB_PROFILE, type NoteSummary } from '../data/labData';
 import { BenchDrawer, type BenchSection } from './BenchDrawer';
 import { ScientistAvatar } from './cartoon/ScientistMascot';
 import { CornerCobweb } from './cartoon/VintageLabProps';
 import { OldLabScene3D, type LabActionId } from './OldLabScene3D';
-import { POTION_COLORS_3D } from '../lib/three/labBuilders';
+import { CODE_THEMES_3D, POTION_COLORS_3D } from '../lib/three/labBuilders';
 
 interface LabBenchProps {
   notes: NoteSummary[];
@@ -16,11 +16,12 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
   const [isNight, setIsNight] = useState(false);
   const [microscopeLit, setMicroscopeLit] = useState(true);
   const [flavorIndex, setFlavorIndex] = useState(0);
+  const [codeThemeIndex, setCodeThemeIndex] = useState(0);
   const [lampImpulseSeq, setLampImpulseSeq] = useState(0);
   const [scientistExcited, setScientistExcited] = useState(false);
   const [activeSection, setActiveSection] = useState<BenchSection | null>(null);
   const [speech, setSpeech] = useState(
-    'Pull the hanging lamp, mix a potion, or tap anything on my old desk! ✨'
+    'Programmer by day, scientist by night! Pull the hanging lamp to switch modes ✨'
   );
 
   useEffect(() => {
@@ -39,21 +40,29 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
       const next = !prev;
       setSpeech(
         next
-          ? '*Click!* Late-night lamp mode — watch the golden light swing! 🕯️'
-          : '*Click!* Back to dusty afternoon sunlight in the old lab ☀️'
+          ? '🌙 Night Scientist mode! Pajamas on, lamp lit — time for experiments! 🔬'
+          : '☀️ Day Programmer mode! Casual sweater on — back to coding on the old desk! 💻'
       );
       return next;
     });
   }, [exciteBriefly]);
 
-  const handleMixPotion = useCallback(() => {
+  const handleQuickDeskAction = useCallback(() => {
     exciteBriefly();
-    setFlavorIndex((prev) => {
-      const next = (prev + 1) % POTION_COLORS_3D.length;
-      setSpeech(`Blub blub! Brewed a bubbly ${POTION_COLORS_3D[next].name}! 🧪`);
-      return next;
-    });
-  }, [exciteBriefly]);
+    if (isNight) {
+      setFlavorIndex((prev) => {
+        const next = (prev + 1) % POTION_COLORS_3D.length;
+        setSpeech(`Blub blub! Brewed a midnight ${POTION_COLORS_3D[next].name}! 🧪`);
+        return next;
+      });
+    } else {
+      setCodeThemeIndex((prev) => {
+        const next = (prev + 1) % CODE_THEMES_3D.length;
+        setSpeech(`Switched editor to ${CODE_THEMES_3D[next].name} theme! 💻✨`);
+        return next;
+      });
+    }
+  }, [exciteBriefly, isNight]);
 
   const handleSceneAction = useCallback(
     (id: LabActionId) => {
@@ -61,7 +70,11 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
       if (id === 'lamp') {
         toggleLamp();
       } else if (id === 'scientist') {
-        setSpeech('Hi there! Here is a little bit about me and my lab 👋');
+        setSpeech(
+          isNight
+            ? 'Late-night pajama science shift! Here is a bit about me 👋'
+            : 'Daytime coding shift! Here is a bit about me 👋'
+        );
         setActiveSection('about');
       } else if (id === 'experiments') {
         setActiveSection('experiments');
@@ -79,16 +92,20 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
           );
           return next;
         });
+      } else if (id === 'duck') {
+        setSpeech('Quack! Explained the bug to my rubber duck and fixed it instantly! 🦆✨');
       } else if (id === 'chalkboard') {
-        setSpeech('Careful — that dusty chalkboard is older than my glasses! 🖍️');
-      } else if (id === 'sprout') {
-        setSpeech('Boing! My little shelf sprout loves visitors 🌱');
-      } else if (id === 'telescope') {
         setSpeech(
           isNight
-            ? 'Peeking through my little telescope — the stars look extra bright tonight! 🔭✨'
-            : 'Aimed my little telescope out the window — waiting for tonight’s stars! 🔭☁️'
+            ? 'Late-night physics doodles on my trusty old chalkboard! 🖍️'
+            : 'My favorite loop on the chalkboard: while (curious) { learn(); build(); } 💻'
         );
+      } else if (id === 'sprout') {
+        setSpeech('Boing! My little shelf sprout keeps me company day & night 🌱');
+      } else if (id === 'telescope') {
+        setSpeech('Peeking through my telescope out the open window — clear starry sky! 🔭🌙');
+      } else if (id === 'windowPlant') {
+        setSpeech('Fresh breeze & afternoon sun by the open window — best coding spot! 🪴☀️');
       }
     },
     [exciteBriefly, isNight, toggleLamp]
@@ -101,29 +118,30 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
       {/* Subtle Top-Left Old-Lab Corner Cobweb */}
       <CornerCobweb className="pointer-events-none absolute top-0 left-0 z-20 h-24 w-24 text-[var(--lab-ink)] sm:h-28 sm:w-28" />
 
-      {/* Full-Viewport Interactive 3D Three.js Old Cartoon Laboratory */}
+      {/* Full-Viewport Interactive 2D-Toon Three.js Dual-Mode Desk Scene */}
       <main className="absolute inset-0 z-10">
         <OldLabScene3D
           isNight={isNight}
           microscopeLit={microscopeLit}
           flavorIndex={flavorIndex}
+          codeThemeIndex={codeThemeIndex}
           noteCount={notes.length}
           lampImpulseSeq={lampImpulseSeq}
           scientistExcited={scientistExcited}
           onAction={handleSceneAction}
-          onMixPotion={handleMixPotion}
+          onQuickDeskAction={handleQuickDeskAction}
         />
       </main>
 
-      {/* Clean Floating Top Bar (Identity Avatar + Simple Navigation + Lamp Switch) */}
+      {/* Clean Floating Top Bar (Dynamic Day Programmer / Night Scientist Identity + Mode Switch) */}
       <header className="pointer-events-none absolute top-0 right-0 left-0 z-30 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 sm:px-8 sm:pt-5">
         <button
           type="button"
           onClick={() => setActiveSection('about')}
-          className="cartoon-pill pointer-events-auto inline-flex cursor-pointer items-center gap-2.5 rounded-full py-1 pr-4 pl-1.5 font-display text-base font-bold tracking-tight"
+          className="cartoon-pill pointer-events-auto inline-flex cursor-pointer items-center gap-2.5 rounded-full py-1 pr-4 pl-1.5 font-display text-sm font-bold tracking-tight sm:text-base"
         >
-          <ScientistAvatar className="h-8 w-8 shrink-0" />
-          <span>Prof. {firstName}&apos;s Old Lab</span>
+          <ScientistAvatar isNight={isNight} className="h-8 w-8 shrink-0" />
+          <span>{isNight ? `${firstName} · Night Scientist` : `${firstName} · Day Programmer`}</span>
         </button>
 
         <nav className="pointer-events-auto flex items-center gap-2" aria-label="Main navigation">
@@ -132,7 +150,7 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
               [
                 ['about', 'About'],
                 ['notes', 'Notes'],
-                ['experiments', 'Apparatus'],
+                ['experiments', isNight ? 'Apparatus' : 'Projects'],
                 ['contact', 'Say Hi'],
               ] as const
             ).map(([id, label]) => (
@@ -152,25 +170,25 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
           <button
             type="button"
             onClick={toggleLamp}
-            className="cartoon-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 font-display text-sm font-semibold"
-            title="Pull the swinging vintage laboratory lamp"
+            className="cartoon-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-amber-200 px-3.5 py-1.5 font-display text-sm font-bold text-[#2c211b]"
+            title="Switch between Day Programmer & Night Scientist"
           >
             {isNight ? (
               <>
-                <Flame className="h-4 w-4 text-amber-300" />
-                <span className="hidden sm:inline">Lamp On</span>
+                <Moon className="h-4 w-4 text-indigo-700" />
+                <span className="hidden sm:inline">Night · Lab</span>
               </>
             ) : (
               <>
-                <Sun className="h-4 w-4 text-amber-600" />
-                <span className="hidden sm:inline">Daytime</span>
+                <Sun className="h-4 w-4 text-amber-700" />
+                <span className="hidden sm:inline">Day · Code</span>
               </>
             )}
           </button>
         </nav>
       </header>
 
-      {/* Bottom-Center Reactive Scientist Speech Plaque (Unobstructed 3D Center Stage!) */}
+      {/* Bottom-Center Reactive Speech Plaque */}
       <div className="pointer-events-none absolute right-4 bottom-5 left-4 z-30 flex flex-col items-center">
         <AnimatePresence mode="wait">
           <motion.div
@@ -179,19 +197,20 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.97 }}
             transition={{ duration: 0.2 }}
-            className="cartoon-card pointer-events-auto inline-flex max-w-xl items-center gap-2.5 rounded-full px-5 py-2 text-center font-display text-sm font-medium text-[var(--lab-ink)] sm:text-[15px]"
+            className="cartoon-card pointer-events-auto inline-flex max-w-2xl items-center gap-2.5 rounded-full px-5 py-2 text-center font-display text-xs font-medium text-[var(--lab-ink)] sm:text-[15px]"
           >
             <span className="hidden text-base sm:inline" aria-hidden="true">
-              🧑‍🔬
+              {isNight ? '🔬' : '💻'}
             </span>
             <span>{speech}</span>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Cozy Archival Slide-Over Drawer for About, Notes, Apparatus, Say Hi */}
+      {/* Cozy Archival Slide-Over Drawer for About, Notes, Projects/Apparatus, Say Hi */}
       <BenchDrawer
         activeSection={activeSection}
+        isNight={isNight}
         onSelectSection={setActiveSection}
         onClose={() => setActiveSection(null)}
         profile={LAB_PROFILE}

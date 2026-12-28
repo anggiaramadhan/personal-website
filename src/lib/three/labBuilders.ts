@@ -7,6 +7,13 @@ export const POTION_COLORS_3D = [
   { name: 'Cobalt Fizz', hex: 0x72bff2, emissive: 0x1b5c94 },
 ];
 
+export const CODE_THEMES_3D = [
+  { name: 'Solarized Warm', bg: '#202836', accent1: '#7dd3fc', accent2: '#86efac', accent3: '#fde047' },
+  { name: 'Matcha Terminal', bg: '#1d2d28', accent1: '#86efac', accent2: '#fcd34d', accent3: '#a7f3d0' },
+  { name: 'Berry Synth', bg: '#2b1e33', accent1: '#f9a8d4', accent2: '#c4b5fd', accent3: '#7dd3fc' },
+  { name: 'Amber Retro', bg: '#2a2118', accent1: '#fcd34d', accent2: '#fb923c', accent3: '#fef08a' },
+];
+
 const INK_HEX = 0x261c17;
 
 /* -------------------------------------------------------------------------- */
@@ -176,7 +183,7 @@ function makeFloorPlankTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function makeChalkboardTexture(): THREE.CanvasTexture {
+function makeChalkboardTexture(mode: 'science' | 'code'): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 320;
@@ -185,42 +192,171 @@ function makeChalkboardTexture(): THREE.CanvasTexture {
   ctx.fillStyle = '#335244';
   ctx.fillRect(0, 0, 512, 320);
 
-  ctx.fillStyle = 'rgba(255, 250, 232, 0.92)';
-  ctx.font = 'bold 56px "Fredoka", sans-serif';
-  ctx.fillText('E = mc²', 44, 118);
+  if (mode === 'code') {
+    ctx.fillStyle = 'rgba(255, 250, 232, 0.94)';
+    ctx.font = 'bold 42px "Fredoka", sans-serif';
+    ctx.fillText('while (curious) {', 38, 92);
+    ctx.fillStyle = '#86efac';
+    ctx.fillText('  learn();', 54, 152);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillText('  build();', 54, 206);
+    ctx.fillStyle = 'rgba(255, 250, 232, 0.94)';
+    ctx.fillText('}', 38, 258);
 
-  ctx.strokeStyle = 'rgba(255, 250, 232, 0.55)';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(44, 145);
-  ctx.quadraticCurveTo(145, 134, 240, 148);
-  ctx.stroke();
-
-  // Cute chalk atom sketch
-  ctx.save();
-  ctx.translate(382, 138);
-  ctx.strokeStyle = 'rgba(255, 250, 232, 0.85)';
-  ctx.lineWidth = 4.5;
-  for (const ang of [-0.55, 0.55, 1.57]) {
-    ctx.save();
-    ctx.rotate(ang);
+    // Cute chalk coffee cup doodle on right
+    ctx.strokeStyle = 'rgba(253, 230, 138, 0.85)';
+    ctx.lineWidth = 4.5;
+    ctx.strokeRect(368, 168, 72, 68);
     ctx.beginPath();
-    ctx.ellipse(0, 0, 56, 22, 0, 0, Math.PI * 2);
+    ctx.arc(440, 202, 18, -Math.PI / 2, Math.PI / 2);
     ctx.stroke();
-    ctx.restore();
-  }
-  ctx.fillStyle = '#fde047';
-  ctx.beginPath();
-  ctx.arc(0, 0, 11, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(390, 154);
+    ctx.quadraticCurveTo(382, 136, 396, 124);
+    ctx.moveTo(416, 154);
+    ctx.quadraticCurveTo(408, 136, 422, 124);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = 'rgba(255, 250, 232, 0.92)';
+    ctx.font = 'bold 56px "Fredoka", sans-serif';
+    ctx.fillText('E = mc²', 44, 118);
 
-  ctx.fillStyle = '#fde68a';
-  ctx.font = '600 34px "Fredoka", sans-serif';
-  ctx.fillText('★ old lab notes!', 46, 250);
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.55)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(44, 145);
+    ctx.quadraticCurveTo(145, 134, 240, 148);
+    ctx.stroke();
+
+    // Cute chalk atom sketch
+    ctx.save();
+    ctx.translate(382, 138);
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.85)';
+    ctx.lineWidth = 4.5;
+    for (const ang of [-0.55, 0.55, 1.57]) {
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 56, 22, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '600 34px "Fredoka", sans-serif';
+    ctx.fillText('★ night lab notes!', 46, 250);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCodeScreenTexture(themeIdx: number): THREE.CanvasTexture {
+  const t = CODE_THEMES_3D[themeIdx % CODE_THEMES_3D.length];
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = t.bg;
+  ctx.fillRect(0, 0, 512, 320);
+
+  // Cute window titlebar dots
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath();
+  ctx.arc(28, 26, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fcd34d';
+  ctx.beginPath();
+  ctx.arc(54, 26, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#4ade80';
+  ctx.beginPath();
+  ctx.arc(80, 26, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Colorful rounded cartoon code bars
+  const rows: [number, number, string][] = [
+    [34, 150, t.accent1],
+    [62, 240, t.accent2],
+    [62, 185, t.accent3],
+    [90, 210, t.accent1],
+    [62, 140, t.accent2],
+    [34, 95, t.accent3],
+    [34, 210, t.accent1],
+    [62, 260, t.accent2],
+  ];
+  rows.forEach(([rx, rw, col], i) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.roundRect(rx, 58 + i * 30, rw, 14, 7);
+    ctx.fill();
+  });
+
+  // Mini preview card on right side of monitor
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.beginPath();
+  ctx.roundRect(352, 58, 132, 224, 14);
+  ctx.fill();
+  ctx.fillStyle = t.accent3;
+  ctx.beginPath();
+  ctx.arc(418, 134, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = t.accent2;
+  ctx.beginPath();
+  ctx.roundRect(376, 184, 84, 14, 7);
+  ctx.fill();
+  ctx.fillStyle = t.accent1;
+  ctx.beginPath();
+  ctx.roundRect(388, 212, 60, 14, 7);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makePajamaStripeTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#3f5185'; // cozy soft night-blue pajama base
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Soft pastel cream-sky vertical pajama stripes
+  ctx.fillStyle = '#c8dbf8';
+  for (let x = 0; x < 256; x += 32) {
+    ctx.fillRect(x, 0, 10, 256);
+  }
+
+  // Tiny scattered pajama star dots
+  ctx.fillStyle = '#fde68a';
+  [
+    [22, 48],
+    [86, 124],
+    [150, 68],
+    [214, 190],
+    [54, 206],
+    [182, 146],
+  ].forEach(([sx, sy]) => {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -286,10 +422,14 @@ export interface OldDioramaRefs {
   daySkyTex: THREE.CanvasTexture;
   nightSkyTex: THREE.CanvasTexture;
   chalkboard: THREE.Group;
+  chalkboardSlateMat: THREE.MeshBasicMaterial;
+  dayChalkTex: THREE.CanvasTexture;
+  nightChalkTex: THREE.CanvasTexture;
   sproutGroup: THREE.Group;
   telescopeGroup: THREE.Group;
   telescopeTubePivot: THREE.Group;
   telescopeStars: THREE.Group;
+  dayWindowPlantGroup: THREE.Group;
 }
 
 function makeWindowSkyTexture(isNight: boolean): THREE.CanvasTexture {
@@ -582,16 +722,16 @@ export function createOldLabDiorama(): OldDioramaRefs {
 
   group.add(deskGroup);
 
-  /* ---- Dusty Chalkboard on Back-Left Wall ---- */
+  /* ---- Dusty Chalkboard on Back-Left Wall (Swaps Code <-> Science!) ---- */
   const chalkboard = new THREE.Group();
   const boardFrame = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.48, 0.12), winFrameMat));
   boardFrame.castShadow = true;
   chalkboard.add(boardFrame);
 
-  const slate = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.08, 1.22),
-    new THREE.MeshBasicMaterial({ map: makeChalkboardTexture() })
-  );
+  const dayChalkTex = makeChalkboardTexture('code');
+  const nightChalkTex = makeChalkboardTexture('science');
+  const chalkboardSlateMat = new THREE.MeshBasicMaterial({ map: dayChalkTex });
+  const slate = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 1.22), chalkboardSlateMat);
   slate.position.z = 0.068;
   chalkboard.add(slate);
 
@@ -798,6 +938,69 @@ export function createOldLabDiorama(): OldDioramaRefs {
   tagInteractive(telescopeGroup, 'telescope');
   group.add(telescopeGroup);
 
+  /* ---- Daytime Floor Corner Prop (Cozy Potted Floor Plant + Coding Books Stack by Sunlit Window!) ---- */
+  const dayWindowPlantGroup = new THREE.Group();
+  dayWindowPlantGroup.position.set(3.52, -1.35, 0.42);
+
+  // Stack of 2 Thick Colorful Dev Books under the sunny window
+  const devBook1 = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.52), toonMat(0x4a7ab5)));
+  devBook1.position.set(-0.22, 0.08, 0.22);
+  devBook1.rotation.y = 0.22;
+  devBook1.castShadow = true;
+  dayWindowPlantGroup.add(devBook1);
+
+  const devBook2 = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.46), toonMat(0xe5a24c)));
+  devBook2.position.set(-0.2, 0.23, 0.2);
+  devBook2.rotation.y = -0.14;
+  devBook2.castShadow = true;
+  dayWindowPlantGroup.add(devBook2);
+
+  // Cute Tall Ceramic Floor Planter with Leafy Plant catching afternoon sun!
+  const planterPot = addInkHull(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.48, 16), toonMat(0xd98052)),
+    1.08
+  );
+  planterPot.position.set(0.18, 0.24, -0.14);
+  planterPot.castShadow = true;
+  dayWindowPlantGroup.add(planterPot);
+
+  const planterRim = addInkHull(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.09, 16), toonMat(0xe59062)),
+    1.08
+  );
+  planterRim.position.set(0.18, 0.48, -0.14);
+  dayWindowPlantGroup.add(planterRim);
+
+  const leafyMat = toonMat(0x52b788);
+  const leafyDarkMat = toonMat(0x3f9870);
+  const leaves: [number, number, number, number, number, boolean][] = [
+    [0.02, 0.86, -0.1, 0.5, 0.2, false],
+    [0.34, 0.92, -0.18, -0.45, -0.25, true],
+    [0.18, 1.06, -0.02, 0.1, 0.45, false],
+    [0.14, 0.82, -0.32, -0.25, -0.5, true],
+  ];
+  leaves.forEach(([lx, ly, lz, rz, rx, dark]) => {
+    const stem = addInkHull(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.42, 8), leafyDarkMat),
+      1.25
+    );
+    stem.position.set((lx + 0.18) * 0.5, ly - 0.18, (lz - 0.14) * 0.5);
+    dayWindowPlantGroup.add(stem);
+
+    const lf = addInkHull(
+      new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), dark ? leafyDarkMat : leafyMat),
+      1.1
+    );
+    lf.scale.set(1.25, 0.38, 0.85);
+    lf.position.set(lx, ly, lz);
+    lf.rotation.set(rx, 0.3, rz);
+    lf.castShadow = true;
+    dayWindowPlantGroup.add(lf);
+  });
+
+  tagInteractive(dayWindowPlantGroup, 'windowPlant');
+  group.add(dayWindowPlantGroup);
+
   return {
     group,
     wallMat,
@@ -807,10 +1010,14 @@ export function createOldLabDiorama(): OldDioramaRefs {
     daySkyTex,
     nightSkyTex,
     chalkboard,
+    chalkboardSlateMat,
+    dayChalkTex,
+    nightChalkTex,
     sproutGroup,
     telescopeGroup,
     telescopeTubePivot,
     telescopeStars,
+    dayWindowPlantGroup,
   };
 }
 
@@ -910,8 +1117,8 @@ export function createVintageLamp3D(): VintageLampRefs {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3. Cute 2D-Toon Cartoon Scientist Sitting on Round Wooden Stool            */
-/*    Positioned at lower-right side of diagonal desk (exact match to sketch!)*/
+/* 3. Cute 2D-Toon Curious Learner Mascot Sitting on Round Wooden Stool       */
+/*    Casual knit sweater, jeans, sneakers, round glasses & pencil behind ear */
 /* -------------------------------------------------------------------------- */
 
 export interface Scientist3DRefs {
@@ -921,25 +1128,37 @@ export interface Scientist3DRefs {
   waveArmPivot: THREE.Group;
   tinkerArmPivot: THREE.Group;
   eyesGroup: THREE.Group;
+  casualOutfitMeshes: THREE.Object3D[];
+  pajamaOutfitMeshes: THREE.Object3D[];
 }
 
 export function createSeatedScientist3D(): Scientist3DRefs {
   const root = new THREE.Group();
   // Exact match to the circle in user's sketch: lower-right front side of the diagonal desk!
   root.position.set(0.7, -1.35, 1.92);
-  // Seated facing the diagonal desk in a charming 3/4 side-front angle so glasses & smile show clearly!
+  // Seated facing the diagonal desk in a charming 3/4 side-front angle
   root.rotation.y = Math.PI + 1.02;
 
   const woodMat = toonMat(0x9a633c);
   const skinMat = toonMat(0xffd7b3);
   const hairMat = toonMat(0x4b3326);
-  const coatMat = toonMat(0xfdf8eb);
-  const pantsMat = toonMat(0x5b4a3f);
-  const shoeMat = toonMat(0x3a2a22);
-  const tealMat = toonMat(0x4a947d);
+  const sweaterMat = toonMat(0x4e9480); // Day: cozy casual sage-teal knit sweater
+  const teeMat = toonMat(0xfff5e0);
+  const jeansMat = toonMat(0x4a6382);
+  const sneakerMat = toonMat(0xd97652);
+  const soleMat = toonMat(0xfbf3e0);
+  const pajamaTex = makePajamaStripeTexture();
+  const pajamaMat = toonMat(0xffffff, { map: pajamaTex }); // Night: cozy striped pajamas!
+  const pajamaCollarMat = toonMat(0xdfeafc);
+  const slipperMat = toonMat(0xf2a6a6); // cozy night plush slippers!
   const brassMat = toonMat(0xe5b852);
+  const pencilMat = toonMat(0xf6c94c);
+  const eraserMat = toonMat(0xf08b95);
   const inkMat = new THREE.MeshBasicMaterial({ color: INK_HEX });
   const cheekMat = new THREE.MeshBasicMaterial({ color: 0xf28d7e });
+
+  const casualOutfitMeshes: THREE.Object3D[] = [];
+  const pajamaOutfitMeshes: THREE.Object3D[] = [];
 
   /* ---- Round Antique Wooden Lab Stool ---- */
   const stoolSeat = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.44, 0.12, 22), woodMat), 1.07);
@@ -962,70 +1181,136 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   footRing.position.y = 0.28;
   root.add(footRing);
 
-  /* ---- Seated Scientist Body ---- */
+  /* ---- Seated Body (Switches seamlessly between Day Casual & Night Pajamas!) ---- */
   const bodyGroup = new THREE.Group();
   bodyGroup.position.y = 0.78;
   root.add(bodyGroup);
 
-  // Cute Seated Legs + Shoes tucked nicely toward the desk
+  // DAY CASUAL OUTFIT (Sweater, Jeans, Sneakers, Crossbody Strap)
+  const casualBody = new THREE.Group();
   for (const sx of [-0.18, 0.18]) {
-    const thigh = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 6, 10), pantsMat), 1.12);
+    const thigh = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 6, 10), jeansMat), 1.12);
     thigh.rotation.x = Math.PI / 2.2;
     thigh.position.set(sx, 0.08, 0.2);
-    bodyGroup.add(thigh);
+    casualBody.add(thigh);
 
-    const shin = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.3, 6, 10), pantsMat), 1.12);
+    const shin = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.3, 6, 10), jeansMat), 1.12);
     shin.position.set(sx, -0.2, 0.36);
-    bodyGroup.add(shin);
+    casualBody.add(shin);
 
-    const shoe = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), shoeMat), 1.12);
-    shoe.scale.set(0.9, 0.7, 1.35);
-    shoe.position.set(sx, -0.44, 0.43);
-    bodyGroup.add(shoe);
+    const shoe = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), sneakerMat), 1.12);
+    shoe.scale.set(0.92, 0.68, 1.38);
+    shoe.position.set(sx, -0.42, 0.43);
+    casualBody.add(shoe);
+
+    const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.11, 0.04, 12), soleMat);
+    sole.scale.set(0.95, 1, 1.38);
+    sole.position.set(sx, -0.47, 0.43);
+    casualBody.add(sole);
   }
+  const sweater = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 0.86, 20), sweaterMat), 1.07);
+  sweater.position.y = 0.48;
+  sweater.castShadow = true;
+  casualBody.add(sweater);
 
-  // Oversized White Cartoon Lab Coat Torso
-  const coat = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 0.92, 20), coatMat), 1.07);
-  coat.position.y = 0.48;
-  coat.castShadow = true;
-  bodyGroup.add(coat);
+  const sweaterHem = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.415, 0.1, 20), toonMat(0x3e7d6a)), 1.06);
+  sweaterHem.position.y = 0.08;
+  casualBody.add(sweaterHem);
 
-  // Cute Teal Bowtie on front of coat
-  const bowL = addInkHull(new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.14, 8), tealMat), 1.15);
-  bowL.rotation.z = -Math.PI / 2;
-  bowL.position.set(-0.08, 0.88, 0.33);
-  const bowR = addInkHull(new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.14, 8), tealMat), 1.15);
-  bowR.rotation.z = Math.PI / 2;
-  bowR.position.set(0.08, 0.88, 0.33);
-  const knot = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), brassMat), 1.2);
-  knot.position.set(0, 0.88, 0.35);
-  bodyGroup.add(bowL, bowR, knot);
+  const collarRing = addInkHull(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 20), teeMat), 1.18);
+  collarRing.rotation.x = Math.PI / 2;
+  collarRing.position.set(0, 0.9, 0.02);
+  casualBody.add(collarRing);
 
-  // Right Arm (reaches forward onto the desk, tinkering!)
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.032, 8, 24), toonMat(0xb67646));
+  strap.position.set(0.02, 0.52, 0.01);
+  strap.rotation.y = 0.25;
+  strap.rotation.z = -0.68;
+  strap.scale.set(0.95, 1.18, 0.88);
+  casualBody.add(strap);
+  bodyGroup.add(casualBody);
+  casualOutfitMeshes.push(casualBody);
+
+  // NIGHT PAJAMA OUTFIT (Striped Pajama Top + Buttons + Pajama Pants + Plush Slippers!)
+  const pajamaBody = new THREE.Group();
+  pajamaBody.visible = false;
+  for (const sx of [-0.18, 0.18]) {
+    const pThigh = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.24, 6, 10), pajamaMat), 1.12);
+    pThigh.rotation.x = Math.PI / 2.2;
+    pThigh.position.set(sx, 0.08, 0.2);
+    pajamaBody.add(pThigh);
+
+    const pShin = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.3, 6, 10), pajamaMat), 1.12);
+    pShin.position.set(sx, -0.2, 0.36);
+    pajamaBody.add(pShin);
+
+    const slipper = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), slipperMat), 1.12);
+    slipper.scale.set(0.96, 0.72, 1.42);
+    slipper.position.set(sx, -0.43, 0.43);
+    pajamaBody.add(slipper);
+  }
+  const pjTop = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.88, 20), pajamaMat), 1.07);
+  pjTop.position.y = 0.48;
+  pjTop.castShadow = true;
+  pajamaBody.add(pjTop);
+
+  // Pajama Piping Collar + Cute Wooden Buttons
+  const pjCollar = addInkHull(new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.052, 8, 20), pajamaCollarMat), 1.15);
+  pjCollar.rotation.x = Math.PI / 2;
+  pjCollar.position.set(0, 0.9, 0.03);
+  pajamaBody.add(pjCollar);
+
+  for (const by of [0.72, 0.54, 0.36]) {
+    const btn = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), teeMat), 1.25);
+    btn.position.set(0, by, 0.4);
+    pajamaBody.add(btn);
+  }
+  bodyGroup.add(pajamaBody);
+  pajamaOutfitMeshes.push(pajamaBody);
+
+  // Right Arm (switches sleeve cleanly between Day Sweater & Night Pajama!)
   const tinkerArmPivot = new THREE.Group();
   tinkerArmPivot.position.set(0.38, 0.78, 0.04);
-  const armR = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.36, 6, 12), coatMat), 1.12);
-  armR.position.set(0.06, -0.1, 0.24);
-  armR.rotation.x = Math.PI / 2.6;
-  armR.castShadow = true;
-  tinkerArmPivot.add(armR);
+  const armRCasual = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.34, 6, 12), sweaterMat), 1.12);
+  armRCasual.position.set(0.06, -0.1, 0.24);
+  armRCasual.rotation.x = Math.PI / 2.6;
+  armRCasual.castShadow = true;
+  tinkerArmPivot.add(armRCasual);
+  casualOutfitMeshes.push(armRCasual);
+
+  const armRPajama = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.34, 6, 12), pajamaMat), 1.12);
+  armRPajama.position.set(0.06, -0.1, 0.24);
+  armRPajama.rotation.x = Math.PI / 2.6;
+  armRPajama.castShadow = true;
+  armRPajama.visible = false;
+  tinkerArmPivot.add(armRPajama);
+  pajamaOutfitMeshes.push(armRPajama);
 
   const handR = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), skinMat), 1.14);
-  handR.position.set(0.06, -0.15, 0.48);
+  handR.position.set(0.06, -0.15, 0.47);
   tinkerArmPivot.add(handR);
   bodyGroup.add(tinkerArmPivot);
 
-  // Left Arm (waves cheerfully toward the visitor!)
+  // Left Arm (switches sleeve cleanly between Day Sweater & Night Pajama!)
   const waveArmPivot = new THREE.Group();
   waveArmPivot.position.set(-0.38, 0.78, 0.02);
-  const armL = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.36, 6, 12), coatMat), 1.12);
-  armL.position.set(-0.18, 0.14, 0.08);
-  armL.rotation.z = 0.88;
-  armL.castShadow = true;
-  waveArmPivot.add(armL);
+  const armLCasual = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.34, 6, 12), sweaterMat), 1.12);
+  armLCasual.position.set(-0.18, 0.14, 0.08);
+  armLCasual.rotation.z = 0.88;
+  armLCasual.castShadow = true;
+  waveArmPivot.add(armLCasual);
+  casualOutfitMeshes.push(armLCasual);
+
+  const armLPajama = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.34, 6, 12), pajamaMat), 1.12);
+  armLPajama.position.set(-0.18, 0.14, 0.08);
+  armLPajama.rotation.z = 0.88;
+  armLPajama.castShadow = true;
+  armLPajama.visible = false;
+  waveArmPivot.add(armLPajama);
+  pajamaOutfitMeshes.push(armLPajama);
 
   const handL = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), skinMat), 1.14);
-  handL.position.set(-0.38, 0.34, 0.14);
+  handL.position.set(-0.37, 0.33, 0.14);
   waveArmPivot.add(handL);
   bodyGroup.add(waveArmPivot);
 
@@ -1034,7 +1319,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   neck.position.y = 0.98;
   bodyGroup.add(neck);
 
-  /* ---- Articulated Cute Cartoon Head (turns toward visitor & desk!) ---- */
+  /* ---- Articulated Cute Cartoon Head (Round Glasses + Yellow Pencil Behind Ear!) ---- */
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 1.4, 0.02);
   bodyGroup.add(headGroup);
@@ -1050,6 +1335,21 @@ export function createSeatedScientist3D(): Scientist3DRefs {
     ear.position.set(sx * 0.43, -0.02, -0.02);
     headGroup.add(ear);
   }
+
+  // Cute Yellow Wooden Pencil tucked behind Camera-Facing Ear (classic "loves to learn & take notes" detail!)
+  const pencilGroup = new THREE.Group();
+  pencilGroup.position.set(0.46, 0.08, 0.04);
+  pencilGroup.rotation.x = Math.PI / 2 - 0.35;
+  pencilGroup.rotation.z = -0.12;
+  const pencilBody = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.34, 8), pencilMat), 1.24);
+  pencilGroup.add(pencilBody);
+  const pencilEraser = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.07, 8), eraserMat), 1.24);
+  pencilEraser.position.y = -0.19;
+  pencilGroup.add(pencilEraser);
+  const pencilTip = addInkHull(new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.09, 8), skinMat), 1.24);
+  pencilTip.position.y = 0.21;
+  pencilGroup.add(pencilTip);
+  headGroup.add(pencilGroup);
 
   // Fluffy Stylized 2D-Toon Hair + Cowlick
   const hairBack = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.455, 20, 16), hairMat), 1.06);
@@ -1077,7 +1377,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   cowlick.rotation.z = -0.45;
   headGroup.add(cowlick);
 
-  // Round Vintage Cartoon Glasses
+  // Signature Round Vintage Glasses (Kept!)
   const lensMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 });
   for (const sx of [-1, 1]) {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.024, 10, 24), inkMat);
@@ -1109,7 +1409,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   }
   headGroup.add(eyesGroup);
 
-  // Rosy Cheeks & Happy Smile
+  // Rosy Cheeks & Happy Curious Smile
   for (const sx of [-1, 1]) {
     const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), cheekMat);
     cheek.scale.set(1.2, 0.65, 0.32);
@@ -1123,7 +1423,16 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   headGroup.add(smile);
 
   tagInteractive(root, 'scientist');
-  return { root, bodyGroup, headGroup, waveArmPivot, tinkerArmPivot, eyesGroup };
+  return {
+    root,
+    bodyGroup,
+    headGroup,
+    waveArmPivot,
+    tinkerArmPivot,
+    eyesGroup,
+    casualOutfitMeshes,
+    pajamaOutfitMeshes,
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1476,5 +1785,259 @@ export function createDeskApparatus3D(): DeskPropsRefs {
     microscopeSparkles,
     bottleGroup,
     bottleSparkles,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. DAYTIME PROGRAMMER DESK TOOLS (Swap seamlessly onto the SAME old desk!) */
+/* -------------------------------------------------------------------------- */
+
+export interface ProgrammerDeskRefs {
+  monitorGroup: THREE.Group;
+  monitorScreenMat: THREE.MeshBasicMaterial;
+  codeThemeTextures: THREE.CanvasTexture[];
+  laptopGroup: THREE.Group;
+  laptopLid: THREE.Group;
+  duckGroup: THREE.Group;
+  duckBody: THREE.Group;
+  duckSparkles: THREE.Group;
+  coffeeMailGroup: THREE.Group;
+  steamPuffs: { mesh: THREE.Mesh; phase: number; baseX: number; baseZ: number }[];
+}
+
+export function createProgrammerDesk3D(): ProgrammerDeskRefs {
+  const metalMat = toonMat(0xd5cfc2);
+  const darkCaseMat = toonMat(0x2f3542);
+  const creamCaseMat = toonMat(0xf5ecd8);
+  const keycapMint = toonMat(0x7fd1a8);
+  const keycapAmber = toonMat(0xf5cb69);
+
+  /* ---- A. Glowing Code Monitor on Stand (Left-Outer: x = -2.05, z = -0.12) ---- */
+  const monitorGroup = new THREE.Group();
+  monitorGroup.position.set(-2.05, 0, -0.14);
+  monitorGroup.rotation.y = 0.28;
+
+  // Stand Base + Neck
+  const monBase = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.07, 0.46), metalMat));
+  monBase.position.y = 0.035;
+  monBase.castShadow = true;
+  monBase.receiveShadow = true;
+  monitorGroup.add(monBase);
+
+  const monNeck = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.14), metalMat));
+  monNeck.position.set(0, 0.22, -0.06);
+  monNeck.castShadow = true;
+  monitorGroup.add(monNeck);
+
+  // Cute Chunky Retro-Modern Monitor Bezel
+  const bezel = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.88, 0.14), creamCaseMat));
+  bezel.position.set(0, 0.78, 0);
+  bezel.castShadow = true;
+  monitorGroup.add(bezel);
+
+  const codeThemeTextures = CODE_THEMES_3D.map((_, idx) => makeCodeScreenTexture(idx));
+  const monitorScreenMat = new THREE.MeshBasicMaterial({ map: codeThemeTextures[0] });
+  const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 0.7), monitorScreenMat);
+  screenPlane.position.set(0, 0.79, 0.076);
+  monitorGroup.add(screenPlane);
+
+  // Cute Little Mechanical Keyboard in front of Monitor
+  const kbBase = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.07, 0.34), creamCaseMat));
+  kbBase.position.set(0.02, 0.04, 0.44);
+  kbBase.rotation.x = 0.08;
+  kbBase.castShadow = true;
+  monitorGroup.add(kbBase);
+
+  const kbKeys = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.04, 0.24), darkCaseMat));
+  kbKeys.position.set(0.02, 0.08, 0.44);
+  kbKeys.rotation.x = 0.08;
+  monitorGroup.add(kbKeys);
+
+  // Tiny Pastel Accent Keycaps (Esc & Enter!)
+  const escKey = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.045, 0.07), keycapAmber));
+  escKey.position.set(-0.3, 0.095, 0.37);
+  const enterKey = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.045, 0.07), keycapMint));
+  enterKey.position.set(0.3, 0.095, 0.46);
+  monitorGroup.add(escKey, enterKey);
+
+  tagInteractive(monitorGroup, 'experiments');
+
+  /* ---- B. Open Cartoon Laptop + Pastel Sticky Notes (Left-Inner: x = -0.78, z = 0.26) ---- */
+  const laptopGroup = new THREE.Group();
+  laptopGroup.position.set(-0.76, 0, 0.28);
+  laptopGroup.rotation.y = 0.08;
+
+  // Laptop Base Deck
+  const lapBase = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.62), metalMat));
+  lapBase.position.y = 0.03;
+  lapBase.castShadow = true;
+  lapBase.receiveShadow = true;
+  laptopGroup.add(lapBase);
+
+  const lapKb = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.015, 0.32), darkCaseMat));
+  lapKb.position.set(0, 0.065, -0.04);
+  laptopGroup.add(lapKb);
+
+  // Articulated Open Laptop Screen Lid (gently bobs on hover!)
+  const laptopLid = new THREE.Group();
+  laptopLid.position.set(0, 0.06, -0.29);
+  laptopLid.rotation.x = -0.24;
+
+  const lidBack = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.58, 0.05), metalMat));
+  lidBack.position.set(0, 0.29, 0);
+  lidBack.castShadow = true;
+  laptopLid.add(lidBack);
+
+  const lapScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.76, 0.48),
+    new THREE.MeshBasicMaterial({ map: codeThemeTextures[1] })
+  );
+  lapScreen.position.set(0, 0.29, 0.029);
+  laptopLid.add(lapScreen);
+  laptopGroup.add(laptopLid);
+
+  // Cute Yellow Sticky Note Stack beside Laptop
+  const sticky1 = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.24), toonMat(0xfde047)));
+  sticky1.position.set(0.56, 0.02, 0.14);
+  sticky1.rotation.y = -0.22;
+  laptopGroup.add(sticky1);
+
+  tagInteractive(laptopGroup, 'notes');
+
+  /* ---- C. Cute Programmer's Debugging Rubber Duck + Mini Side Tablet (Center-Right: x = 0.62, z = -0.45) ---- */
+  const duckGroup = new THREE.Group();
+  duckGroup.position.set(0.62, 0, -0.45);
+  duckGroup.rotation.y = 0.45;
+
+  // Mini Vertical Tablet / Debug Console Stand behind Duck
+  const tabStand = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.34), darkCaseMat));
+  tabStand.position.set(-0.18, 0.03, -0.14);
+  tabStand.castShadow = true;
+  duckGroup.add(tabStand);
+
+  const tablet = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.68, 0.06), darkCaseMat));
+  tablet.position.set(-0.18, 0.4, -0.18);
+  tablet.rotation.x = -0.14;
+  tablet.castShadow = true;
+  duckGroup.add(tablet);
+
+  const tabScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.4, 0.58),
+    new THREE.MeshBasicMaterial({ map: codeThemeTextures[2] })
+  );
+  tabScreen.position.set(-0.18, 0.4, -0.145);
+  tabScreen.rotation.x = -0.14;
+  duckGroup.add(tabScreen);
+
+  // Adorable Chunky Yellow Rubber Duck Buddy sitting in front of Tablet (facing camera so orange beak pops!)
+  const duckBody = new THREE.Group();
+  duckBody.position.set(0.18, 0, 0.14);
+  duckBody.rotation.y = -2.15;
+  const duckYellow = toonMat(0xfcd34d);
+  const duckOrange = toonMat(0xf97316);
+  const inkMat = new THREE.MeshBasicMaterial({ color: INK_HEX });
+
+  const dTorso = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), duckYellow), 1.09);
+  dTorso.scale.set(1.15, 0.85, 0.92);
+  dTorso.position.set(0, 0.18, 0);
+  dTorso.castShadow = true;
+  duckBody.add(dTorso);
+
+  const dHead = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 14), duckYellow), 1.1);
+  dHead.position.set(0.1, 0.42, 0);
+  dHead.castShadow = true;
+  duckBody.add(dHead);
+
+  const dBeak = addInkHull(new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.14, 10), duckOrange), 1.16);
+  dBeak.rotation.z = -Math.PI / 2;
+  dBeak.position.set(0.28, 0.4, 0);
+  duckBody.add(dBeak);
+
+  // Cute Duck Eyes
+  for (const sz of [-0.075, 0.075]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), inkMat);
+    eye.position.set(0.22, 0.46, sz);
+    duckBody.add(eye);
+  }
+  duckGroup.add(duckBody);
+
+  // Cute Floating Code/Debug Sparkles above Rubber Duck!
+  const duckSparkles = new THREE.Group();
+  duckSparkles.position.set(0.18, 0.78, 0.14);
+  const spMint = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+  const spSky = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+  [
+    [-0.12, 0.08, 0, 0.055, spMint],
+    [0.14, 0.16, 0.05, 0.048, spSky],
+  ].forEach(([sx, sy, sz, r, mat]) => {
+    const sp = addInkHull(
+      new THREE.Mesh(new THREE.OctahedronGeometry(r as number, 0), mat as THREE.Material),
+      1.26
+    );
+    sp.position.set(sx as number, sy as number, sz as number);
+    duckSparkles.add(sp);
+  });
+  duckGroup.add(duckSparkles);
+
+  tagInteractive(duckGroup, 'duck');
+
+  /* ---- D. Steaming Coffee Mug & Cozy Mail Envelope Tray (Right-Outer: x = 1.92, z = -0.78) ---- */
+  const coffeeMailGroup = new THREE.Group();
+  coffeeMailGroup.position.set(1.92, 0, -0.78);
+
+  // Ceramic Programmer Coffee Mug
+  const mugMat = toonMat(0xe57a65);
+  const mugBody = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.36, 16), mugMat), 1.09);
+  mugBody.position.set(-0.14, 0.18, 0.08);
+  mugBody.castShadow = true;
+  coffeeMailGroup.add(mugBody);
+
+  const mugCoffee = new THREE.Mesh(new THREE.CircleGeometry(0.175, 16), toonMat(0x4a2f22));
+  mugCoffee.rotation.x = -Math.PI / 2;
+  mugCoffee.position.set(-0.14, 0.365, 0.08);
+  coffeeMailGroup.add(mugCoffee);
+
+  const mugHandle = addInkHull(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.032, 8, 16, Math.PI), mugMat), 1.2);
+  mugHandle.rotation.z = -Math.PI / 2;
+  mugHandle.position.set(0.05, 0.18, 0.08);
+  coffeeMailGroup.add(mugHandle);
+
+  // Cute Rising Cartoon Steam Puffs above Coffee Mug!
+  const steamPuffs: ProgrammerDeskRefs['steamPuffs'] = [];
+  const steamMat = new THREE.MeshBasicMaterial({ color: 0xfffdf5, transparent: true, opacity: 0.72 });
+  for (let i = 0; i < 4; i++) {
+    const mesh = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), steamMat), 1.15);
+    const baseX = -0.14 + (i % 2 === 0 ? -0.04 : 0.04);
+    const baseZ = 0.08;
+    mesh.position.set(baseX, 0.45 + i * 0.14, baseZ);
+    coffeeMailGroup.add(mesh);
+    steamPuffs.push({ mesh, phase: i * 0.9, baseX, baseZ });
+  }
+
+  // Cute Upright Cream Mail Envelope with Red Heart Seal beside Coffee Mug
+  const envelope = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.06), creamCaseMat));
+  envelope.position.set(0.24, 0.18, -0.14);
+  envelope.rotation.y = -0.35;
+  envelope.rotation.z = -0.08;
+  envelope.castShadow = true;
+  coffeeMailGroup.add(envelope);
+
+  const envSeal = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), toonMat(0xe55b69)), 1.2);
+  envSeal.position.set(0.22, 0.18, -0.1);
+  coffeeMailGroup.add(envSeal);
+
+  tagInteractive(coffeeMailGroup, 'contact');
+
+  return {
+    monitorGroup,
+    monitorScreenMat,
+    codeThemeTextures,
+    laptopGroup,
+    laptopLid,
+    duckGroup,
+    duckBody,
+    duckSparkles,
+    coffeeMailGroup,
+    steamPuffs,
   };
 }
