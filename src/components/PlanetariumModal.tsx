@@ -67,6 +67,7 @@ export const PlanetariumModal: React.FC<PlanetariumModalProps> = ({ open, onClos
     findBestCompassDirection(buildObservationDate('tonight', 0), CITY_PRESETS[0])
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [discovered, setDiscovered] = useState<string[]>([]);
   const [showLines, setShowLines] = useState(true);
   const [eyepieceMode, setEyepieceMode] = useState(false);
@@ -100,6 +101,108 @@ export const PlanetariumModal: React.FC<PlanetariumModalProps> = ({ open, onClos
       setDiscovered((prev) => (prev.includes(selected.id) ? prev : [...prev, selected.id]));
     }
   }, [selected, discovered]);
+
+  // Priority-based 8-direction label collision avoidance (prevents overlapping text in tight clusters!)
+  const labelLayout = useMemo(() => {
+    interface Box {
+      left: number;
+      right: number;
+      top: number;
+      bottom: number;
+    }
+    interface PlacedLabel {
+      x: number;
+      y: number;
+      anchor: 'start' | 'middle' | 'end';
+      visible: boolean;
+    }
+
+    const overlaps = (a: Box, b: Box) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+    // Reserve top-left header box so star labels never overlap the date/city title
+    const occupied: Box[] = [{ left: 0, right: 34, top: 0, bottom: 16 }];
+    const result = new Map<string, PlacedLabel>();
+
+    const priorityRank = (o: LiveSkyObject) => {
+      if (o.id === hoveredId) return -2;
+      if (o.id === selected?.id) return -1;
+      if (o.kind === 'moon') return 0;
+      if (o.kind === 'planet') return 1;
+      return 2 + o.mag * 0.1;
+    };
+
+    const sorted = [...sky.objectsInView].sort((a, b) => priorityRank(a) - priorityRank(b));
+
+    for (const obj of sorted) {
+      const isForced = obj.id === selected?.id || obj.id === hoveredId;
+      const fontSize = obj.kind === 'star' ? 2.65 : 3.1;
+      const estW = Math.max(5.5, obj.label.length * fontSize * 0.57 + 1.4);
+      const estH = fontSize * 1.25;
+      const pad =
+        obj.kind === 'moon' ? 3.8 : obj.kind === 'planet' ? 2.5 : 2.1;
+
+      const candidates: { x: number; y: number; anchor: 'start' | 'middle' | 'end' }[] = [
+        { x: obj.x + pad, y: obj.y + 0.9, anchor: 'start' }, // Right
+        { x: obj.x - pad, y: obj.y + 0.9, anchor: 'end' }, // Left
+        { x: obj.x, y: obj.y - pad - 1.1, anchor: 'middle' }, // Top
+        { x: obj.x, y: obj.y + pad + 2.4, anchor: 'middle' }, // Bottom
+        { x: obj.x + pad * 0.85, y: obj.y - pad * 0.85, anchor: 'start' }, // Top-Right
+        { x: obj.x - pad * 0.85, y: obj.y - pad * 0.85, anchor: 'end' }, // Top-Left
+        { x: obj.x + pad * 0.85, y: obj.y + pad + 1.5, anchor: 'start' }, // Bottom-Right
+        { x: obj.x - pad * 0.85, y: obj.y + pad + 1.5, anchor: 'end' }, // Bottom-Left
+      ];
+
+      let placed: PlacedLabel | null = null;
+
+      for (const cand of candidates) {
+        const left =
+          cand.anchor === 'start'
+            ? cand.x
+            : cand.anchor === 'end'
+              ? cand.x - estW
+              : cand.x - estW / 2;
+        const right = left + estW;
+        const top = cand.y - estH * 0.82;
+        const bottom = top + estH;
+
+        // Keep comfortably inside sky frame & above silhouetted rooftops
+        if (left < 2.5 || right > 97.5 || top < 3 || bottom > 82) continue;
+
+        const box: Box = { left: left - 0.6, right: right + 0.6, top: top - 0.4, bottom: bottom + 0.4 };
+        const hitsLabel = occupied.some((occ) => overlaps(box, occ));
+        // Avoid painting text directly over another bright star's core dot
+        const hitsOtherStar = sky.objectsInView.some(
+          (other) =>
+            other.id !== obj.id &&
+            other.x > box.left - 0.8 &&
+            other.x < box.right + 0.8 &&
+            other.y > box.top - 0.8 &&
+            other.y < box.bottom + 0.8
+        );
+
+        if (!hitsLabel && !hitsOtherStar) {
+          occupied.push(box);
+          placed = { x: cand.x, y: cand.y, anchor: cand.anchor, visible: true };
+          break;
+        }
+      }
+
+      if (placed) {
+        result.set(obj.id, placed);
+      } else if (isForced) {
+        // Always display the actively selected or hovered star's label cleanly
+        const fallbackAnchor = obj.x > 74 ? 'end' : 'start';
+        const fx = fallbackAnchor === 'start' ? obj.x + pad : obj.x - pad;
+        const fy = Math.max(17, Math.min(80, obj.y - pad * 0.9));
+        result.set(obj.id, { x: fx, y: fy, anchor: fallbackAnchor, visible: true });
+      } else {
+        result.set(obj.id, { x: obj.x, y: obj.y, anchor: 'start', visible: false });
+      }
+    }
+
+    return result;
+  }, [sky.objectsInView, selected?.id, hoveredId]);
 
   const bgStars = useMemo(() => {
     return Array.from({ length: 82 }, (_, i) => ({
@@ -429,12 +532,14 @@ export const PlanetariumModal: React.FC<PlanetariumModalProps> = ({ open, onClos
                             ? Math.max(0.9, Math.min(1.45, 1.25 - obj.mag * 0.1))
                             : Math.max(0.55, Math.min(1.25, 1.05 - obj.mag * 0.18));
 
-                      const labelRight = obj.x < 78;
+                      const placedLabel = labelLayout.get(obj.id);
 
                       return (
                         <g
                           key={obj.id}
                           onClick={() => setSelectedId(obj.id)}
+                          onMouseEnter={() => setHoveredId(obj.id)}
+                          onMouseLeave={() => setHoveredId((prev) => (prev === obj.id ? null : prev))}
                           className="cursor-pointer"
                         >
                           {obj.kind === 'moon' ? (
@@ -481,23 +586,25 @@ export const PlanetariumModal: React.FC<PlanetariumModalProps> = ({ open, onClos
                             </>
                           )}
 
-                          <text
-                            x={labelRight ? obj.x + dotR + 1.4 : obj.x - dotR - 1.4}
-                            y={obj.y + 0.9}
-                            textAnchor={labelRight ? 'start' : 'end'}
-                            fill={
-                              isSel
-                                ? '#fef08a'
-                                : obj.kind === 'planet' || obj.kind === 'moon'
-                                  ? '#fff7d1'
-                                  : '#eaf1ff'
-                            }
-                            fontFamily="Plus Jakarta Sans, sans-serif"
-                            fontSize={obj.kind === 'star' ? '2.7' : '3.15'}
-                            fontWeight={isSel || obj.kind !== 'star' ? '700' : '500'}
-                          >
-                            {obj.label}
-                          </text>
+                          {placedLabel?.visible && (
+                            <text
+                              x={placedLabel.x}
+                              y={placedLabel.y}
+                              textAnchor={placedLabel.anchor}
+                              fill={
+                                isSel || hoveredId === obj.id
+                                  ? '#fef08a'
+                                  : obj.kind === 'planet' || obj.kind === 'moon'
+                                    ? '#fff7d1'
+                                    : '#eaf1ff'
+                              }
+                              fontFamily="Plus Jakarta Sans, sans-serif"
+                              fontSize={obj.kind === 'star' ? '2.65' : '3.1'}
+                              fontWeight={isSel || hoveredId === obj.id || obj.kind !== 'star' ? '700' : '500'}
+                            >
+                              {obj.label}
+                            </text>
+                          )}
 
                           {/* Generous click hitbox */}
                           <circle cx={obj.x} cy={obj.y} r="4.8" fill="transparent" />
