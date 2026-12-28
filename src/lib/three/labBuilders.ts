@@ -1031,6 +1031,10 @@ export interface VintageLampRefs {
   beamMesh: THREE.Mesh;
   spotLight: THREE.SpotLight;
   spotTarget: THREE.Object3D;
+  pullChainGroup: THREE.Group;
+  pullWeight: THREE.Mesh;
+  pullHintGroup: THREE.Group;
+  pullHintRing: THREE.Mesh;
 }
 
 export function createVintageLamp3D(): VintageLampRefs {
@@ -1076,15 +1080,46 @@ export function createVintageLamp3D(): VintageLampRefs {
   bulb.position.y = -1.68;
   pivot.add(bulb);
 
-  // Brass Pull-Chain hanging on the right
+  // Brass Pull-Chain hanging on the right (interactive tug + bob cue!)
+  const pullChainGroup = new THREE.Group();
   for (let i = 0; i < 6; i++) {
     const bead = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), brassMat);
     bead.position.set(0.3, -1.78 - i * 0.085, 0.12);
-    pivot.add(bead);
+    pullChainGroup.add(bead);
   }
-  const weight = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.075, 6, 10), brassMat), 1.16);
-  weight.position.set(0.3, -2.36, 0.12);
-  pivot.add(weight);
+  const pullWeight = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.08, 6, 10), brassMat), 1.18);
+  pullWeight.position.set(0.3, -2.36, 0.12);
+  pullChainGroup.add(pullWeight);
+
+  // Subtle pulsing cartoon halo ring + tiny twinkling sparkle around pull-weight until first pull
+  const pullHintGroup = new THREE.Group();
+  pullHintGroup.position.set(0.3, -2.36, 0.12);
+
+  const pullHintRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.09, 0.135, 20),
+    new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.75,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  pullHintRing.rotation.y = -0.68; // angled cleanly toward isometric camera
+  pullHintGroup.add(pullHintRing);
+
+  const hintSpark = addInkHull(
+    new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.055, 0),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    ),
+    1.25
+  );
+  hintSpark.position.set(0.14, 0.09, 0.06);
+  pullHintGroup.add(hintSpark);
+
+  pullChainGroup.add(pullHintGroup);
+  pivot.add(pullChainGroup);
 
   // Flat 2D-style translucent warm golden light cone in Night mode!
   const beamGeo = new THREE.ConeGeometry(3.0, 5.6, 28, 1, true);
@@ -1113,7 +1148,17 @@ export function createVintageLamp3D(): VintageLampRefs {
   pivot.add(spotLight);
 
   tagInteractive(pivot, 'lamp');
-  return { pivot, bulbMat, beamMesh, spotLight, spotTarget };
+  return {
+    pivot,
+    bulbMat,
+    beamMesh,
+    spotLight,
+    spotTarget,
+    pullChainGroup,
+    pullWeight,
+    pullHintGroup,
+    pullHintRing,
+  };
 }
 
 /* -------------------------------------------------------------------------- */

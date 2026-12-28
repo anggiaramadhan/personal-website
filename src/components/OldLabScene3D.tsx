@@ -25,6 +25,7 @@ export type LabActionId =
 
 interface OldLabScene3DProps {
   isNight: boolean;
+  hasPulledLamp: boolean;
   microscopeLit: boolean;
   flavorIndex: number;
   codeThemeIndex: number;
@@ -47,6 +48,7 @@ const ANCHOR_CONFIG: { id: string; worldPos: THREE.Vector3 }[] = [
 
 export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
   isNight,
+  hasPulledLamp,
   microscopeLit,
   flavorIndex,
   codeThemeIndex,
@@ -64,6 +66,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
 
   const stateRef = useRef({
     isNight,
+    hasPulledLamp,
     microscopeLit,
     flavorIndex,
     codeThemeIndex,
@@ -72,6 +75,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
   });
   stateRef.current = {
     isNight,
+    hasPulledLamp,
     microscopeLit,
     flavorIndex,
     codeThemeIndex,
@@ -79,7 +83,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     onAction,
   };
 
-  const lampPhysicsRef = useRef({ angle: 0.05, velocity: 0.42 });
+  const lampPhysicsRef = useRef({ angle: 0.09, velocity: 0.72 });
   const sproutBounceRef = useRef(0);
   const chalkBounceRef = useRef(0);
   const telescopeBounceRef = useRef(0);
@@ -338,7 +342,9 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     let scopeGlow = stateRef.current.microscopeLit ? 1 : 0;
     let lastNightFlag = initNight;
     let lastCodeTheme = stateRef.current.codeThemeIndex;
+    let hintVisibility = stateRef.current.hasPulledLamp ? 0 : 1;
     const projVec = new THREE.Vector3();
+    const pullWorldVec = new THREE.Vector3();
 
     const animate = (now: number) => {
       const dt = Math.min(0.04, (now - lastTime) / 1000);
@@ -350,6 +356,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
 
       const {
         isNight: nightTarget,
+        hasPulledLamp: pulledLamp,
         microscopeLit: scopeTarget,
         flavorIndex: fIdx,
         codeThemeIndex: cIdx,
@@ -406,12 +413,33 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       camera.position.z = baseCamPos.z - smoothPointer.x * 0.22;
       camera.lookAt(lookTarget);
 
-      // 3. Swinging Vintage Hanging Lamp Pendulum
+      // 3. Swinging Vintage Hanging Lamp Pendulum + Pull-Chain Affordance Cue!
       const lp = lampPhysicsRef.current;
       const lampAccel = -14.0 * Math.sin(lp.angle) - 1.35 * lp.velocity;
       lp.velocity += lampAccel * dt;
       lp.angle += lp.velocity * dt;
       lamp.pivot.rotation.z = lp.angle + Math.sin(t2d * 1.2) * 0.014;
+
+      const lampHovered = hoveredRef.current === 'lamp';
+      hintVisibility += ((pulledLamp ? 0 : 1) - hintVisibility) * Math.min(1, dt * 7);
+
+      // Tactile pull-down tug on hover + gentle inviting bob before first pull
+      const targetPullY = lampHovered ? -0.11 : !pulledLamp ? Math.sin(t2d * 3.8) * 0.04 : 0;
+      lamp.pullChainGroup.position.y += (targetPullY - lamp.pullChainGroup.position.y) * Math.min(1, dt * 12);
+
+      const targetBeadScale = lampHovered ? 1.24 : !pulledLamp ? 1 + Math.sin(t2d * 4.2) * 0.08 : 1;
+      lamp.pullWeight.scale.setScalar(targetBeadScale);
+
+      // Pulsing cartoon ring & twinkling sparkle around the pull bead until first pull
+      lamp.pullHintGroup.visible = hintVisibility > 0.03;
+      if (lamp.pullHintGroup.visible) {
+        const pulsePhase = (elapsed * 0.85) % 1;
+        const ringScale = (0.75 + pulsePhase * 1.15) * hintVisibility;
+        lamp.pullHintRing.scale.setScalar(ringScale);
+        (lamp.pullHintRing.material as THREE.MeshBasicMaterial).opacity =
+          (1 - pulsePhase) * 0.78 * hintVisibility;
+        lamp.pullHintGroup.rotation.z = Math.sin(t2d * 2.8) * 0.16;
+      }
 
       // 4. 2D-Stepped Animation on the Seated Character (Casual Day / Pajama Night!)
       const sciHovered = hoveredRef.current === 'scientist';
@@ -624,6 +652,20 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
         el.style.opacity = '1';
       }
 
+      // Track swinging brass pull-weight directly for the auto-hiding "Pull me! 🌙" cue pill!
+      const lampPill = labelRefs.current.lampPull;
+      if (lampPill) {
+        lamp.pullWeight.getWorldPosition(pullWorldVec);
+        pullWorldVec.project(camera);
+        const rawX = (pullWorldVec.x * 0.5 + 0.5) * rect.width + 58;
+        const rawY = (-pullWorldVec.y * 0.5 + 0.5) * rect.height + 2;
+        const halfW = (lampPill.offsetWidth || 86) * 0.5;
+        const sx = Math.max(halfW + 10, Math.min(rect.width - halfW - 10, rawX));
+        const sy = Math.max(76, Math.min(rect.height - 96, rawY));
+        lampPill.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        lampPill.style.opacity = hintVisibility.toFixed(2);
+      }
+
       rafId = requestAnimationFrame(animate);
     };
 
@@ -660,6 +702,27 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       style={{ cursor: hoveredId ? 'pointer' : 'default' }}
       className="relative h-full w-full overflow-hidden select-none"
     >
+      {/* Auto-Hiding "Pull me! 🌙" Cue Pill right beside the brass pull-chain until first pull */}
+      <button
+        ref={(el) => {
+          labelRefs.current.lampPull = el;
+        }}
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onAction('lamp');
+        }}
+        style={{ opacity: 0 }}
+        className={`cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full bg-amber-200 px-3 py-1 font-display text-[11px] font-bold whitespace-nowrap text-[#2c211b] sm:text-xs ${
+          hasPulledLamp ? 'pointer-events-none' : ''
+        }`}
+        aria-hidden={hasPulledLamp}
+        tabIndex={hasPulledLamp ? -1 : 0}
+        title="Pull the brass chain to switch between Day Programmer & Night Scientist!"
+      >
+        ← Pull me! 🌙
+      </button>
+
       {/* 1. Left-Outer Pill: Projects (Day Monitor) <-> Apparatus (Night Flask) */}
       <button
         ref={(el) => {

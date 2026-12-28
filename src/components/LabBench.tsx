@@ -14,6 +14,7 @@ interface LabBenchProps {
 
 export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
   const [isNight, setIsNight] = useState(false);
+  const [hasPulledLamp, setHasPulledLamp] = useState(false);
   const [microscopeLit, setMicroscopeLit] = useState(true);
   const [flavorIndex, setFlavorIndex] = useState(0);
   const [codeThemeIndex, setCodeThemeIndex] = useState(0);
@@ -35,6 +36,7 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
 
   const toggleLamp = useCallback(() => {
     exciteBriefly();
+    setHasPulledLamp(true);
     setLampImpulseSeq((s) => s + 1);
     setIsNight((prev) => {
       const next = !prev;
@@ -122,6 +124,7 @@ export const LabBench: React.FC<LabBenchProps> = ({ notes }) => {
       <main className="absolute inset-0 z-10">
         <OldLabScene3D
           isNight={isNight}
+          hasPulledLamp={hasPulledLamp}
           microscopeLit={microscopeLit}
           flavorIndex={flavorIndex}
           codeThemeIndex={codeThemeIndex}
