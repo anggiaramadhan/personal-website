@@ -64,7 +64,7 @@ export const LAB_PROFILE: LabProfile = {
   frequency: '142.8 MHz',
   socials: [
     { label: 'Email', handle: 'anggia.ramadhan@gmail.com', url: 'mailto:anggia.ramadhan@gmail.com' },
-    { label: 'GitHub', handle: '@anggiariksa', url: 'https://github.com/anggiariksa' },
+    { label: 'GitHub', handle: '@anggiaramadhan', url: 'https://github.com/anggiaramadhan' },
     {
       label: 'LinkedIn',
       handle: 'Anggia Ramadhan',
