@@ -426,10 +426,374 @@ export interface OldDioramaRefs {
   dayChalkTex: THREE.CanvasTexture;
   nightChalkTex: THREE.CanvasTexture;
   sproutGroup: THREE.Group;
+  portraitsGroup: THREE.Group;
+  presidentFrame: THREE.Group;
+  vpFrame: THREE.Group;
   telescopeGroup: THREE.Group;
   telescopeTubePivot: THREE.Group;
   telescopeStars: THREE.Group;
   dayWindowPlantGroup: THREE.Group;
+}
+
+function makeSatirePortraitTexture(role: 'president' | 'vice'): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 384;
+  canvas.height = 480;
+  const ctx = canvas.getContext('2d')!;
+
+  // Classic official crimson studio curtain backdrop with soft oval halo
+  const bgGrad = ctx.createRadialGradient(192, 175, 24, 192, 200, 270);
+  bgGrad.addColorStop(0, '#c63b3b');
+  bgGrad.addColorStop(0.6, '#8e1f26');
+  bgGrad.addColorStop(1, '#581218');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, 384, 480);
+
+  // Subtle vertical studio curtain pleats
+  ctx.fillStyle = 'rgba(35, 8, 12, 0.18)';
+  for (let x = 18; x < 384; x += 48) {
+    ctx.fillRect(x, 0, 18, 480);
+  }
+
+  // Ceremonial corner flag-inspired satin ribbon sash in upper-left background
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(106, 0);
+  ctx.lineTo(0, 106);
+  ctx.closePath();
+  ctx.fillStyle = '#e53935';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, 62);
+  ctx.lineTo(62, 0);
+  ctx.lineTo(94, 0);
+  ctx.lineTo(0, 94);
+  ctx.closePath();
+  ctx.fillStyle = '#fff9ee';
+  ctx.fill();
+  ctx.restore();
+
+  // Inner subtle cream studio mat border
+  ctx.strokeStyle = '#f6e7c8';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, 364, 460);
+
+  // Formal Black Suit & White Shirt + Tie (shared politician silhouette!)
+  ctx.strokeStyle = '#241a15';
+  ctx.lineWidth = 7;
+
+  // Shoulders & Suit Jacket
+  ctx.fillStyle = '#1f232c';
+  ctx.beginPath();
+  ctx.moveTo(52, 420);
+  ctx.quadraticCurveTo(60, 295, 192, 286);
+  ctx.quadraticCurveTo(324, 295, 332, 420);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // White Dress Shirt V
+  ctx.fillStyle = '#fffaf0';
+  ctx.beginPath();
+  ctx.moveTo(148, 288);
+  ctx.lineTo(192, 392);
+  ctx.lineTo(236, 288);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Bold Politician Necktie (Red for President, Royal Blue for VP!)
+  ctx.fillStyle = role === 'president' ? '#e53935' : '#2f72d4';
+  ctx.beginPath();
+  ctx.moveTo(180, 296);
+  ctx.lineTo(204, 296);
+  ctx.lineTo(212, 372);
+  ctx.lineTo(192, 400);
+  ctx.lineTo(172, 372);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Suit Lapels
+  ctx.fillStyle = '#2d3340';
+  ctx.beginPath();
+  ctx.moveTo(146, 288);
+  ctx.lineTo(124, 338);
+  ctx.lineTo(168, 368);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(238, 288);
+  ctx.lineTo(260, 338);
+  ctx.lineTo(216, 368);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Shiny Gold Politician Lapel Pin
+  ctx.fillStyle = '#f6c94c';
+  ctx.beginPath();
+  ctx.arc(246, 344, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (role === 'president') {
+    // --- PRESIDENT MEOW (Pompous Cartoon Cat in Peci & Suit!) ---
+    // Cat Ears peeking out beside the Peci
+    ctx.fillStyle = '#f2a556';
+    for (const sx of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(192 + sx * 42, 134);
+      ctx.lineTo(192 + sx * 96, 86);
+      ctx.lineTo(192 + sx * 86, 168);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f7b7b7';
+      ctx.beginPath();
+      ctx.moveTo(192 + sx * 54, 134);
+      ctx.lineTo(192 + sx * 86, 104);
+      ctx.lineTo(192 + sx * 78, 156);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f2a556';
+    }
+
+    // Round Cartoon Cat Head
+    ctx.fillStyle = '#f5b064';
+    ctx.beginPath();
+    ctx.ellipse(192, 206, 82, 74, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream Muzzle Patch
+    ctx.fillStyle = '#fff3dc';
+    ctx.beginPath();
+    ctx.ellipse(192, 232, 46, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Smug Politician Eyes + Dramatic Raised Eyebrows
+    ctx.fillStyle = '#241a15';
+    for (const sx of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(192 + sx * 30, 196, 11, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(192 + sx * 30 + 3, 192, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#241a15';
+
+      // Pompous thick brows
+      ctx.beginPath();
+      ctx.moveTo(192 + sx * 14, 174);
+      ctx.lineTo(192 + sx * 48, 166);
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.lineWidth = 7;
+    }
+
+    // Cute Pink Nose + Over-the-Top Cheesy Campaign Smile
+    ctx.fillStyle = '#e87d88';
+    ctx.beginPath();
+    ctx.moveTo(182, 214);
+    ctx.lineTo(202, 214);
+    ctx.lineTo(192, 226);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(192, 234, 28, 0.08 * Math.PI, 0.92 * Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cat Whiskers
+    ctx.lineWidth = 4.5;
+    for (const sx of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(192 + sx * 50, 218);
+      ctx.lineTo(192 + sx * 92, 210);
+      ctx.moveTo(192 + sx * 50, 232);
+      ctx.lineTo(192 + sx * 92, 238);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 7;
+
+    // Iconic Black Velvet Peci (Kopiah)
+    ctx.fillStyle = '#1b1d24';
+    ctx.beginPath();
+    ctx.roundRect(118, 66, 148, 76, [18, 18, 6, 6]);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(136, 86);
+    ctx.lineTo(248, 86);
+    ctx.stroke();
+  } else {
+    // --- VICE PRESIDENT QUACK (Blissfully Cheerful Cartoon Duck in Peci & Suit!) ---
+    // Round Bright Yellow Duck Head
+    ctx.fillStyle = '#ffd94a';
+    ctx.beginPath();
+    ctx.ellipse(192, 206, 78, 72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rosy Cheeks
+    ctx.fillStyle = '#ff9885';
+    for (const sx of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(192 + sx * 48, 224, 15, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Wide Innocent Round Eyes
+    for (const sx of [-1, 1]) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(192 + sx * 30, 192, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#241a15';
+      ctx.beginPath();
+      ctx.arc(192 + sx * 30, 193, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(192 + sx * 30 + 3, 189, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Big Happy Orange Duck Bill Grin
+    ctx.fillStyle = '#f5842c';
+    ctx.beginPath();
+    ctx.ellipse(192, 232, 46, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(192, 228, 30, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // Matching Iconic Black Velvet Peci perched neatly on top!
+    ctx.fillStyle = '#1b1d24';
+    ctx.beginPath();
+    ctx.roundRect(122, 68, 140, 74, [18, 18, 6, 6]);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(140, 88);
+    ctx.lineTo(244, 88);
+    ctx.stroke();
+  }
+
+  // Classic Gold Brass Nameplate Plaque along the bottom!
+  ctx.strokeStyle = '#241a15';
+  ctx.lineWidth = 6;
+  ctx.fillStyle = '#f2c75c';
+  ctx.beginPath();
+  ctx.roundRect(42, 396, 300, 62, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#2c211b';
+  ctx.textAlign = 'center';
+  ctx.font = '800 28px "Fredoka", "Nunito", sans-serif';
+  ctx.fillText(role === 'president' ? 'PRESIDEN' : 'WAKIL', 192, 427);
+  ctx.font = '700 17px "Fredoka", "Nunito", sans-serif';
+  ctx.fillStyle = '#5c3c24';
+  ctx.fillText(role === 'president' ? '"JANJI 100%*"' : '"SIAAP BOSS!"', 192, 449);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeSatireEmblemTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  // Rich warm dark-wood backing plaque
+  ctx.fillStyle = '#3a271c';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle gold inner border
+  ctx.strokeStyle = '#e5b852';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(12, 12, 232, 232);
+
+  // Stylized Golden Heraldic Wings (classic classroom emblem silhouette!)
+  ctx.fillStyle = '#f2c75c';
+  ctx.strokeStyle = '#241a15';
+  ctx.lineWidth = 5;
+  for (const sx of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(128 + sx * 24, 118);
+    ctx.quadraticCurveTo(128 + sx * 96, 56, 128 + sx * 102, 108);
+    ctx.quadraticCurveTo(128 + sx * 98, 152, 128 + sx * 42, 162);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Center Heraldic Shield
+  ctx.fillStyle = '#b93132';
+  ctx.beginPath();
+  ctx.moveTo(92, 72);
+  ctx.lineTo(164, 72);
+  ctx.lineTo(164, 134);
+  ctx.quadraticCurveTo(128, 174, 92, 134);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Golden Atom + Coffee Star inside Shield!
+  ctx.strokeStyle = '#fff5cc';
+  ctx.lineWidth = 4;
+  for (const rot of [0, Math.PI / 3, -Math.PI / 3]) {
+    ctx.save();
+    ctx.translate(128, 116);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 24, 10, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(128, 116, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden Banner Ribbon Underneath: "KOPI & LOGIKA"
+  ctx.fillStyle = '#fff5dc';
+  ctx.strokeStyle = '#241a15';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(34, 186, 188, 36, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#2c211b';
+  ctx.textAlign = 'center';
+  ctx.font = '800 19px "Fredoka", "Nunito", sans-serif';
+  ctx.fillText('KOPI & LOGIKA', 128, 211);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function makeWindowSkyTexture(isNight: boolean): THREE.CanvasTexture {
@@ -799,8 +1163,69 @@ export function createOldLabDiorama(): OldDioramaRefs {
   b3.position.set(0.76, 0.23, 0.02);
   shelfGroup.add(b1, b2, b3);
 
-  shelfGroup.position.set(1.65, 1.85, -2.26);
+  shelfGroup.position.set(1.08, 1.85, -2.26);
   group.add(shelfGroup);
+
+  /* ---- Classic Indonesian Classroom Wall Satire: President + Gold Crest + VP Portraits! ---- */
+  const portraitsGroup = new THREE.Group();
+  const frameWoodMat = toonMat(0x5d3921);
+  const frameGoldMat = toonMat(0xe5b852);
+  const presTex = makeSatirePortraitTexture('president');
+  const vpTex = makeSatirePortraitTexture('vice');
+  const emblemTex = makeSatireEmblemTexture();
+
+  const buildFramedPortrait = (tex: THREE.CanvasTexture, tiltZ: number) => {
+    const fGroup = new THREE.Group();
+    const outer = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.065), frameWoodMat));
+    outer.castShadow = true;
+    fGroup.add(outer);
+
+    const goldTrim = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.7), frameGoldMat);
+    goldTrim.position.z = 0.034;
+    fGroup.add(goldTrim);
+
+    const art = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.5, 0.66),
+      new THREE.MeshBasicMaterial({ map: tex })
+    );
+    art.position.z = 0.038;
+    fGroup.add(art);
+
+    // Tiny brass nail above the frame
+    const nail = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), frameGoldMat), 1.3);
+    nail.position.set(0, 0.45, 0.01);
+    fGroup.add(nail);
+
+    fGroup.rotation.z = tiltZ;
+    return fGroup;
+  };
+
+  // Left: President Meow ("JANJI 100%*")
+  const presidentFrame = buildFramedPortrait(presTex, -0.032);
+  presidentFrame.position.set(2.8, 1.26, -2.5);
+  portraitsGroup.add(presidentFrame);
+
+  // Center (Slightly Higher — Classic Official Wall Layout!): Golden "KOPI & LOGIKA" Crest
+  const emblemPlaque = new THREE.Group();
+  const emblemBox = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.055), frameGoldMat));
+  emblemBox.castShadow = true;
+  emblemPlaque.add(emblemBox);
+  const emblemFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.36, 0.36),
+    new THREE.MeshBasicMaterial({ map: emblemTex })
+  );
+  emblemFace.position.z = 0.032;
+  emblemPlaque.add(emblemFace);
+  emblemPlaque.position.set(3.42, 1.62, -2.5);
+  portraitsGroup.add(emblemPlaque);
+
+  // Right: Vice President Quack ("SIAAP BOSS!")
+  const vpFrame = buildFramedPortrait(vpTex, 0.026);
+  vpFrame.position.set(4.04, 1.26, -2.5);
+  portraitsGroup.add(vpFrame);
+
+  tagInteractive(portraitsGroup, 'portraits');
+  group.add(portraitsGroup);
 
   /* ---- Little Vintage Brass Tripod Telescope Poking RIGHT THROUGH the Open Window! ---- */
   const telescopeGroup = new THREE.Group();
@@ -1014,6 +1439,9 @@ export function createOldLabDiorama(): OldDioramaRefs {
     dayChalkTex,
     nightChalkTex,
     sproutGroup,
+    portraitsGroup,
+    presidentFrame,
+    vpFrame,
     telescopeGroup,
     telescopeTubePivot,
     telescopeStars,
@@ -1166,23 +1594,31 @@ export function createVintageLamp3D(): VintageLampRefs {
 /*    Casual knit sweater, jeans, sneakers, round glasses & pencil behind ear */
 /* -------------------------------------------------------------------------- */
 
+export const SCIENTIST_SEATED_YAW = Math.PI + 1.02;
+
 export interface Scientist3DRefs {
   root: THREE.Group;
+  characterGroup: THREE.Group;
   bodyGroup: THREE.Group;
   headGroup: THREE.Group;
   waveArmPivot: THREE.Group;
   tinkerArmPivot: THREE.Group;
+  walkLegLPivot: THREE.Group;
+  walkLegRPivot: THREE.Group;
   eyesGroup: THREE.Group;
-  casualOutfitMeshes: THREE.Object3D[];
-  pajamaOutfitMeshes: THREE.Object3D[];
+  casualSeatedMeshes: THREE.Object3D[];
+  pajamaSeatedMeshes: THREE.Object3D[];
+  casualStandingMeshes: THREE.Object3D[];
+  pajamaStandingMeshes: THREE.Object3D[];
+  casualTorsoMeshes: THREE.Object3D[];
+  pajamaTorsoMeshes: THREE.Object3D[];
 }
 
 export function createSeatedScientist3D(): Scientist3DRefs {
   const root = new THREE.Group();
   // Exact match to the circle in user's sketch: lower-right front side of the diagonal desk!
+  // Kept unrotated so characterGroup walks cleanly in world-aligned floor coordinates!
   root.position.set(0.7, -1.35, 1.92);
-  // Seated facing the diagonal desk in a charming 3/4 side-front angle
-  root.rotation.y = Math.PI + 1.02;
 
   const woodMat = toonMat(0x9a633c);
   const skinMat = toonMat(0xffd7b3);
@@ -1202,15 +1638,20 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   const inkMat = new THREE.MeshBasicMaterial({ color: INK_HEX });
   const cheekMat = new THREE.MeshBasicMaterial({ color: 0xf28d7e });
 
-  const casualOutfitMeshes: THREE.Object3D[] = [];
-  const pajamaOutfitMeshes: THREE.Object3D[] = [];
+  const casualSeatedMeshes: THREE.Object3D[] = [];
+  const pajamaSeatedMeshes: THREE.Object3D[] = [];
+  const casualStandingMeshes: THREE.Object3D[] = [];
+  const pajamaStandingMeshes: THREE.Object3D[] = [];
+  const casualTorsoMeshes: THREE.Object3D[] = [];
+  const pajamaTorsoMeshes: THREE.Object3D[] = [];
 
-  /* ---- Round Antique Wooden Lab Stool ---- */
+  /* ---- Round Antique Wooden Lab Stool (Stays on the rug when character walks away!) ---- */
+  const stoolGroup = new THREE.Group();
   const stoolSeat = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.44, 0.12, 22), woodMat), 1.07);
   stoolSeat.position.y = 0.72;
   stoolSeat.castShadow = true;
   stoolSeat.receiveShadow = true;
-  root.add(stoolSeat);
+  stoolGroup.add(stoolSeat);
 
   for (let i = 0; i < 4; i++) {
     const ang = (i * Math.PI) / 2 + Math.PI / 4;
@@ -1219,99 +1660,164 @@ export function createSeatedScientist3D(): Scientist3DRefs {
     leg.rotation.z = -Math.cos(ang) * 0.12;
     leg.rotation.x = Math.sin(ang) * 0.12;
     leg.castShadow = true;
-    root.add(leg);
+    stoolGroup.add(leg);
   }
   const footRing = addInkHull(new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.028, 8, 22), brassMat), 1.25);
   footRing.rotation.x = Math.PI / 2;
   footRing.position.y = 0.28;
-  root.add(footRing);
+  stoolGroup.add(footRing);
+  root.add(stoolGroup);
 
-  /* ---- Seated Body (Switches seamlessly between Day Casual & Night Pajamas!) ---- */
+  /* ---- Character Rig (Can hop off the stool, walk out of the room, and walk back!) ---- */
+  const characterGroup = new THREE.Group();
+  characterGroup.rotation.y = SCIENTIST_SEATED_YAW;
+  root.add(characterGroup);
+
   const bodyGroup = new THREE.Group();
   bodyGroup.position.y = 0.78;
-  root.add(bodyGroup);
+  characterGroup.add(bodyGroup);
 
-  // DAY CASUAL OUTFIT (Sweater, Jeans, Sneakers, Crossbody Strap)
-  const casualBody = new THREE.Group();
+  // DAY CASUAL SEATED LEGS
+  const casualSeatedLegs = new THREE.Group();
   for (const sx of [-0.18, 0.18]) {
     const thigh = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 6, 10), jeansMat), 1.12);
     thigh.rotation.x = Math.PI / 2.2;
     thigh.position.set(sx, 0.08, 0.2);
-    casualBody.add(thigh);
+    casualSeatedLegs.add(thigh);
 
     const shin = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.3, 6, 10), jeansMat), 1.12);
     shin.position.set(sx, -0.2, 0.36);
-    casualBody.add(shin);
+    casualSeatedLegs.add(shin);
 
     const shoe = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), sneakerMat), 1.12);
     shoe.scale.set(0.92, 0.68, 1.38);
     shoe.position.set(sx, -0.42, 0.43);
-    casualBody.add(shoe);
+    casualSeatedLegs.add(shoe);
 
     const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.11, 0.04, 12), soleMat);
     sole.scale.set(0.95, 1, 1.38);
     sole.position.set(sx, -0.47, 0.43);
-    casualBody.add(sole);
+    casualSeatedLegs.add(sole);
   }
+  bodyGroup.add(casualSeatedLegs);
+  casualSeatedMeshes.push(casualSeatedLegs);
+
+  // DAY CASUAL TORSO (Sweater, Tee Collar, Crossbody Strap)
+  const casualTorso = new THREE.Group();
   const sweater = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 0.86, 20), sweaterMat), 1.07);
   sweater.position.y = 0.48;
   sweater.castShadow = true;
-  casualBody.add(sweater);
+  casualTorso.add(sweater);
 
   const sweaterHem = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.415, 0.1, 20), toonMat(0x3e7d6a)), 1.06);
   sweaterHem.position.y = 0.08;
-  casualBody.add(sweaterHem);
+  casualTorso.add(sweaterHem);
 
   const collarRing = addInkHull(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 20), teeMat), 1.18);
   collarRing.rotation.x = Math.PI / 2;
   collarRing.position.set(0, 0.9, 0.02);
-  casualBody.add(collarRing);
+  casualTorso.add(collarRing);
 
   const strap = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.032, 8, 24), toonMat(0xb67646));
   strap.position.set(0.02, 0.52, 0.01);
   strap.rotation.y = 0.25;
   strap.rotation.z = -0.68;
   strap.scale.set(0.95, 1.18, 0.88);
-  casualBody.add(strap);
-  bodyGroup.add(casualBody);
-  casualOutfitMeshes.push(casualBody);
+  casualTorso.add(strap);
+  bodyGroup.add(casualTorso);
+  casualTorsoMeshes.push(casualTorso);
 
-  // NIGHT PAJAMA OUTFIT (Striped Pajama Top + Buttons + Pajama Pants + Plush Slippers!)
-  const pajamaBody = new THREE.Group();
-  pajamaBody.visible = false;
+  // NIGHT PAJAMA SEATED LEGS
+  const pajamaSeatedLegs = new THREE.Group();
+  pajamaSeatedLegs.visible = false;
   for (const sx of [-0.18, 0.18]) {
     const pThigh = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.24, 6, 10), pajamaMat), 1.12);
     pThigh.rotation.x = Math.PI / 2.2;
     pThigh.position.set(sx, 0.08, 0.2);
-    pajamaBody.add(pThigh);
+    pajamaSeatedLegs.add(pThigh);
 
     const pShin = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.3, 6, 10), pajamaMat), 1.12);
     pShin.position.set(sx, -0.2, 0.36);
-    pajamaBody.add(pShin);
+    pajamaSeatedLegs.add(pShin);
 
     const slipper = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), slipperMat), 1.12);
     slipper.scale.set(0.96, 0.72, 1.42);
     slipper.position.set(sx, -0.43, 0.43);
-    pajamaBody.add(slipper);
+    pajamaSeatedLegs.add(slipper);
   }
+  bodyGroup.add(pajamaSeatedLegs);
+  pajamaSeatedMeshes.push(pajamaSeatedLegs);
+
+  // NIGHT PAJAMA TORSO (Striped Pajama Top + Collar + Wooden Buttons)
+  const pajamaTorso = new THREE.Group();
+  pajamaTorso.visible = false;
   const pjTop = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.88, 20), pajamaMat), 1.07);
   pjTop.position.y = 0.48;
   pjTop.castShadow = true;
-  pajamaBody.add(pjTop);
+  pajamaTorso.add(pjTop);
 
   // Pajama Piping Collar + Cute Wooden Buttons
   const pjCollar = addInkHull(new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.052, 8, 20), pajamaCollarMat), 1.15);
   pjCollar.rotation.x = Math.PI / 2;
   pjCollar.position.set(0, 0.9, 0.03);
-  pajamaBody.add(pjCollar);
+  pajamaTorso.add(pjCollar);
 
   for (const by of [0.72, 0.54, 0.36]) {
     const btn = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), teeMat), 1.25);
     btn.position.set(0, by, 0.4);
-    pajamaBody.add(btn);
+    pajamaTorso.add(btn);
   }
-  bodyGroup.add(pajamaBody);
-  pajamaOutfitMeshes.push(pajamaBody);
+  bodyGroup.add(pajamaTorso);
+  pajamaTorsoMeshes.push(pajamaTorso);
+
+  // ARTICULATED WALKING LEGS (Left & Right hip pivots — shown while walking out & back!)
+  const buildWalkLeg = (hipX: number) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(hipX, 0.06, 0.02);
+
+    const casualLeg = new THREE.Group();
+    casualLeg.visible = false;
+    const cLegMesh = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.28, 6, 10), jeansMat), 1.12);
+    cLegMesh.position.set(0, -0.24, 0);
+    cLegMesh.castShadow = true;
+    casualLeg.add(cLegMesh);
+
+    const cShoe = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.118, 12, 10), sneakerMat), 1.12);
+    cShoe.scale.set(0.92, 0.68, 1.38);
+    cShoe.position.set(0, -0.45, 0.06);
+    cShoe.castShadow = true;
+    casualLeg.add(cShoe);
+
+    const cSole = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.11, 0.04, 12), soleMat);
+    cSole.scale.set(0.95, 1, 1.38);
+    cSole.position.set(0, -0.5, 0.06);
+    casualLeg.add(cSole);
+
+    pivot.add(casualLeg);
+    casualStandingMeshes.push(casualLeg);
+
+    const pajamaLeg = new THREE.Group();
+    pajamaLeg.visible = false;
+    const pLegMesh = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.106, 0.28, 6, 10), pajamaMat), 1.12);
+    pLegMesh.position.set(0, -0.24, 0);
+    pLegMesh.castShadow = true;
+    pajamaLeg.add(pLegMesh);
+
+    const pSlipper = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.124, 12, 10), slipperMat), 1.12);
+    pSlipper.scale.set(0.96, 0.72, 1.42);
+    pSlipper.position.set(0, -0.46, 0.06);
+    pSlipper.castShadow = true;
+    pajamaLeg.add(pSlipper);
+
+    pivot.add(pajamaLeg);
+    pajamaStandingMeshes.push(pajamaLeg);
+
+    bodyGroup.add(pivot);
+    return pivot;
+  };
+
+  const walkLegLPivot = buildWalkLeg(-0.17);
+  const walkLegRPivot = buildWalkLeg(0.17);
 
   // Right Arm (switches sleeve cleanly between Day Sweater & Night Pajama!)
   const tinkerArmPivot = new THREE.Group();
@@ -1321,7 +1827,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   armRCasual.rotation.x = Math.PI / 2.6;
   armRCasual.castShadow = true;
   tinkerArmPivot.add(armRCasual);
-  casualOutfitMeshes.push(armRCasual);
+  casualTorsoMeshes.push(armRCasual);
 
   const armRPajama = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.34, 6, 12), pajamaMat), 1.12);
   armRPajama.position.set(0.06, -0.1, 0.24);
@@ -1329,7 +1835,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   armRPajama.castShadow = true;
   armRPajama.visible = false;
   tinkerArmPivot.add(armRPajama);
-  pajamaOutfitMeshes.push(armRPajama);
+  pajamaTorsoMeshes.push(armRPajama);
 
   const handR = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), skinMat), 1.14);
   handR.position.set(0.06, -0.15, 0.47);
@@ -1344,7 +1850,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   armLCasual.rotation.z = 0.88;
   armLCasual.castShadow = true;
   waveArmPivot.add(armLCasual);
-  casualOutfitMeshes.push(armLCasual);
+  casualTorsoMeshes.push(armLCasual);
 
   const armLPajama = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.34, 6, 12), pajamaMat), 1.12);
   armLPajama.position.set(-0.18, 0.14, 0.08);
@@ -1352,7 +1858,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   armLPajama.castShadow = true;
   armLPajama.visible = false;
   waveArmPivot.add(armLPajama);
-  pajamaOutfitMeshes.push(armLPajama);
+  pajamaTorsoMeshes.push(armLPajama);
 
   const handL = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), skinMat), 1.14);
   handL.position.set(-0.37, 0.33, 0.14);
@@ -1468,15 +1974,23 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   headGroup.add(smile);
 
   tagInteractive(root, 'scientist');
+
   return {
     root,
+    characterGroup,
     bodyGroup,
     headGroup,
     waveArmPivot,
     tinkerArmPivot,
+    walkLegLPivot,
+    walkLegRPivot,
     eyesGroup,
-    casualOutfitMeshes,
-    pajamaOutfitMeshes,
+    casualSeatedMeshes,
+    pajamaSeatedMeshes,
+    casualStandingMeshes,
+    pajamaStandingMeshes,
+    casualTorsoMeshes,
+    pajamaTorsoMeshes,
   };
 }
 

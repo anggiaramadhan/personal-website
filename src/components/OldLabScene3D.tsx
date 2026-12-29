@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   POTION_COLORS_3D,
+  SCIENTIST_SEATED_YAW,
   createDeskApparatus3D,
   createOldLabDiorama,
   createProgrammerDesk3D,
@@ -20,6 +21,7 @@ export type LabActionId =
   | 'lamp'
   | 'chalkboard'
   | 'sprout'
+  | 'portraits'
   | 'telescope'
   | 'windowPlant';
 
@@ -33,19 +35,53 @@ interface OldLabScene3DProps {
   lampImpulseSeq: number;
   scientistExcited: boolean;
   onAction: (id: LabActionId) => void;
-  onQuickDeskAction: () => void;
 }
 
-// 3D anchor points for the crisp 2D cartoon pill labels on the diagonal desk & stool
-const ANCHOR_CONFIG: { id: string; worldPos: THREE.Vector3 }[] = [
-  { id: 'experiments', worldPos: new THREE.Vector3(-2.32, -0.26, 0.72) },
-  { id: 'quickAction', worldPos: new THREE.Vector3(-1.55, 1.44, -0.14) },
-  { id: 'notes', worldPos: new THREE.Vector3(-0.68, -0.14, 0.88) },
-  { id: 'scientist', worldPos: new THREE.Vector3(0.42, -1.35, 2.28) },
-  { id: 'curiosityTool', worldPos: new THREE.Vector3(0.66, -0.08, 0.24) },
-  { id: 'contact', worldPos: new THREE.Vector3(1.95, 1.46, -0.78) },
-  { id: 'telescopePeek', worldPos: new THREE.Vector3(3.38, 0.32, 0.62) },
-];
+// 3D anchor points for the single desktop hover tooltip (no always-on clutter!)
+const HOVER_ANCHORS: Record<string, THREE.Vector3> = {
+  experiments: new THREE.Vector3(-2.15, 1.35, 0.35),
+  notes: new THREE.Vector3(-0.72, 1.15, 0.52),
+  scientist: new THREE.Vector3(0.45, 2.25, 1.95),
+  microscope: new THREE.Vector3(0.68, 1.48, 0.16),
+  duck: new THREE.Vector3(0.68, 1.48, 0.16),
+  contact: new THREE.Vector3(1.88, 1.42, -0.68),
+  telescope: new THREE.Vector3(3.22, 1.45, 0.52),
+  chalkboard: new THREE.Vector3(-1.35, 3.35, -2.1),
+  sprout: new THREE.Vector3(-2.3, 3.05, -2.15),
+  portraits: new THREE.Vector3(3.42, 2.02, -2.35),
+  windowPlant: new THREE.Vector3(3.05, 1.42, 0.55),
+};
+
+function getHoverLabel(id: string | null, isNight: boolean, noteCount: number): string {
+  switch (id) {
+    case 'experiments':
+      return isNight ? '🧪 Apparatus' : '💻 Projects';
+    case 'notes':
+      return `📓 Notes (${noteCount})`;
+    case 'scientist':
+      return '👋 About Me';
+    case 'microscope':
+      return '🔬 Peek Microscope';
+    case 'duck':
+      return '🦆 Open Dev Terminal';
+    case 'contact':
+      return '💌 Say Hi!';
+    case 'telescope':
+      return '🔭 Peek Live Sky';
+    case 'lamp':
+      return isNight ? '☀️ Pull for Day Mode' : '🌙 Pull for Night Lab';
+    case 'chalkboard':
+      return isNight ? '🖍️ Lab Chalkboard' : '💻 Dev Chalkboard';
+    case 'sprout':
+      return '🌱 Shelf Sprout';
+    case 'portraits':
+      return '🖼️ Official Portraits (Satire)';
+    case 'windowPlant':
+      return '🪴 Window Plant';
+    default:
+      return '';
+  }
+}
 
 export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
   isNight,
@@ -57,13 +93,13 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
   lampImpulseSeq,
   scientistExcited,
   onAction,
-  onQuickDeskAction,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [webglError, setWebglError] = useState(false);
 
-  const labelRefs = useRef<Record<string, HTMLElement | null>>({});
+  const lampPillRef = useRef<HTMLButtonElement | null>(null);
+  const hoverTooltipRef = useRef<HTMLDivElement | null>(null);
 
   const stateRef = useRef({
     isNight,
@@ -87,6 +123,8 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
   const lampPhysicsRef = useRef({ angle: 0.09, velocity: 0.72 });
   const sproutBounceRef = useRef(0);
   const chalkBounceRef = useRef(0);
+  const portraitsBounceRef = useRef(0);
+  const portraitsCrookedRef = useRef(1);
   const telescopeBounceRef = useRef(0);
   const plantBounceRef = useRef(0);
   const duckBounceRef = useRef(0);
@@ -200,9 +238,21 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
 
     // Initial visibility matched to Day (Programmer) vs Night (Scientist)
     const initNight = stateRef.current.isNight;
-    const setModeVisibility = (nightMode: boolean) => {
-      scientist.casualOutfitMeshes.forEach((m) => (m.visible = !nightMode));
-      scientist.pajamaOutfitMeshes.forEach((m) => (m.visible = nightMode));
+    let currentOutfitNight = initNight;
+    let currentStanding = false;
+
+    const applyOutfitPose = (nightMode: boolean, standing: boolean) => {
+      currentOutfitNight = nightMode;
+      currentStanding = standing;
+      scientist.casualTorsoMeshes.forEach((m) => (m.visible = !nightMode));
+      scientist.pajamaTorsoMeshes.forEach((m) => (m.visible = nightMode));
+      scientist.casualSeatedMeshes.forEach((m) => (m.visible = !nightMode && !standing));
+      scientist.pajamaSeatedMeshes.forEach((m) => (m.visible = nightMode && !standing));
+      scientist.casualStandingMeshes.forEach((m) => (m.visible = !nightMode && standing));
+      scientist.pajamaStandingMeshes.forEach((m) => (m.visible = nightMode && standing));
+    };
+
+    const setRoomModeTextures = (nightMode: boolean) => {
       room.wallMat.map = nightMode ? room.nightWallTex : room.dayWallTex;
       room.wallMat.needsUpdate = true;
       room.windowSkyMat.map = nightMode ? room.nightSkyTex : room.daySkyTex;
@@ -210,7 +260,8 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       room.chalkboardSlateMat.map = nightMode ? room.nightChalkTex : room.dayChalkTex;
       room.chalkboardSlateMat.needsUpdate = true;
     };
-    setModeVisibility(initNight);
+    applyOutfitPose(initNight, false);
+    setRoomModeTextures(initNight);
 
     // Floating 2D Dust Motes
     const dustCount = 42;
@@ -264,7 +315,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     const pointerNdc = new THREE.Vector2(0, 0);
     const smoothPointer = new THREE.Vector2(0, 0);
 
-    const pickInteractive = (clientX: number, clientY: number): LabActionId | null => {
+    const pickInteractiveAt = (clientX: number, clientY: number): LabActionId | null => {
       const rect = renderer.domElement.getBoundingClientRect();
       const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
       const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -280,6 +331,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
             scienceDesk.bottleGroup,
             room.chalkboard,
             room.sproutGroup,
+            room.portraitsGroup,
             room.telescopeGroup,
           ]
         : [
@@ -291,6 +343,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
             progDesk.coffeeMailGroup,
             room.chalkboard,
             room.sproutGroup,
+            room.portraitsGroup,
             room.dayWindowPlantGroup,
           ];
 
@@ -303,7 +356,29 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       return null;
     };
 
+    // Touch-friendly fallback: if exact center pixel misses a thin prop on mobile, check ±slop px around tap
+    const pickInteractive = (
+      clientX: number,
+      clientY: number,
+      touchSlopPx = 0
+    ): LabActionId | null => {
+      const direct = pickInteractiveAt(clientX, clientY);
+      if (direct || touchSlopPx <= 0) return direct;
+      const offsets: [number, number][] = [
+        [touchSlopPx, 0],
+        [-touchSlopPx, 0],
+        [0, touchSlopPx],
+        [0, -touchSlopPx],
+      ];
+      for (const [dx, dy] of offsets) {
+        const nearby = pickInteractiveAt(clientX + dx, clientY + dy);
+        if (nearby) return nearby;
+      }
+      return null;
+    };
+
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointerNdc.x = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
       pointerNdc.y = Math.max(-1, Math.min(1, -((e.clientY - rect.top) / rect.height) * 2 + 1));
@@ -315,11 +390,38 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       }
     };
 
+    let downInfo: { x: number; y: number; hit: LabActionId | null; isTouch: boolean } | null = null;
+
     const onPointerDown = (e: PointerEvent) => {
-      const hit = pickInteractive(e.clientX, e.clientY);
+      const isTouch = e.pointerType === 'touch';
+      downInfo = {
+        x: e.clientX,
+        y: e.clientY,
+        hit: pickInteractive(e.clientX, e.clientY, isTouch ? 14 : 0),
+        isTouch,
+      };
+    };
+
+    // Fire action on click (after pointerup/touchend) so newly mounted drawers/modals never receive a ghost click on their backdrop!
+    const onCanvasClick = (e: MouseEvent) => {
+      if (downInfo) {
+        const moved = Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y);
+        if (moved > 22) {
+          downInfo = null;
+          return;
+        }
+      }
+      const slop = downInfo?.isTouch ? 14 : 6;
+      const hit = pickInteractive(e.clientX, e.clientY, slop) ?? downInfo?.hit ?? null;
+      downInfo = null;
       if (!hit) return;
+
       if (hit === 'sprout') sproutBounceRef.current = 1.0;
       if (hit === 'chalkboard') chalkBounceRef.current = 1.0;
+      if (hit === 'portraits') {
+        portraitsBounceRef.current = 1.0;
+        portraitsCrookedRef.current *= -1;
+      }
       if (hit === 'telescope') telescopeBounceRef.current = 1.0;
       if (hit === 'windowPlant') plantBounceRef.current = 1.0;
       if (hit === 'duck') duckBounceRef.current = 1.0;
@@ -332,6 +434,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
 
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('click', onCanvasClick);
 
     // Main Render Loop
     let rafId = 0;
@@ -341,7 +444,22 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     let dayPropScale = initNight ? 0 : 1;
     let nightPropScale = initNight ? 1 : 0;
     let scopeGlow = stateRef.current.microscopeLit ? 1 : 0;
+    // Helper for smooth shortest-angle yaw interpolation during walking & sitting
+    const lerpAngle = (a: number, b: number, t: number) => {
+      const diff = ((((b - a) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      return a + diff * t;
+    };
+
+    const STEP_OFF_X = 0.52;
+    const STEP_OFF_Z = 0.48;
+    const EXIT_X = 2.45;
+    const EXIT_Z = 2.85;
+    const EXIT_YAW = Math.atan2(EXIT_X - STEP_OFF_X, EXIT_Z - STEP_OFF_Z);
+    const RETURN_YAW = Math.atan2(STEP_OFF_X - EXIT_X, STEP_OFF_Z - EXIT_Z);
+
     let lastNightFlag = initNight;
+    let outfitChangeProgress = 1; // 0..1 when character walks out to change & walks back!
+    let pendingOutfitNight = initNight;
     let lastCodeTheme = stateRef.current.codeThemeIndex;
     let hintVisibility = stateRef.current.hasPulledLamp ? 0 : 1;
     const projVec = new THREE.Vector3();
@@ -370,7 +488,16 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
 
       if (nightTarget !== lastNightFlag) {
         lastNightFlag = nightTarget;
-        setModeVisibility(nightTarget);
+        setRoomModeTextures(nightTarget);
+        pendingOutfitNight = nightTarget;
+
+        // Walk-out-and-return outfit change! Handles rapid mid-walk toggles gracefully:
+        if (outfitChangeProgress >= 1) {
+          outfitChangeProgress = 0;
+        } else if (outfitChangeProgress >= 0.54 && currentOutfitNight !== nightTarget) {
+          // Already walking back in the old uniform? Turn smoothly back out to change!
+          outfitChangeProgress = Math.max(0.12, Math.min(0.45, 1 - outfitChangeProgress));
+        }
       }
 
       if (cIdx !== lastCodeTheme) {
@@ -442,31 +569,183 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
         lamp.pullHintGroup.rotation.z = Math.sin(t2d * 2.8) * 0.16;
       }
 
-      // 4. 2D-Stepped Animation on the Seated Character (Casual Day / Pajama Night!)
+      // 4. 2D-Stepped Animation on Character + Walk-Out & Walk-Back Uniform Change!
       const sciHovered = hoveredRef.current === 'scientist';
       const isEngaged = sciHovered || excited;
 
       sciPopRef.current = Math.max(0, sciPopRef.current - dt * 2.8);
       const pop = Math.sin(sciPopRef.current * Math.PI) * 0.11;
-      scientist.bodyGroup.scale.set(1 - pop * 0.6, 1 + pop, 1 - pop * 0.6);
-      scientist.bodyGroup.position.y = 0.78 + Math.sin(t2d * 2.6) * 0.032;
 
-      const targetHeadY = isEngaged ? -0.42 : -0.18 + smoothPointer.x * 0.3;
-      const targetHeadX = isEngaged ? -0.14 : 0.04 - smoothPointer.y * 0.12;
-      scientist.headGroup.rotation.y += (targetHeadY - scientist.headGroup.rotation.y) * Math.min(1, dt * 7);
-      scientist.headGroup.rotation.x += (targetHeadX - scientist.headGroup.rotation.x) * Math.min(1, dt * 7);
-      scientist.headGroup.rotation.z = Math.sin(t2d * 1.8) * 0.04;
+      if (outfitChangeProgress < 1) {
+        const WALK_CHANGE_DURATION = 2.35;
+        outfitChangeProgress = Math.min(1, outfitChangeProgress + dt / WALK_CHANGE_DURATION);
+        const p = outfitChangeProgress;
+
+        if (p < 0.12) {
+          // Phase 1: Hop off the wooden stool onto the rug
+          const u = p / 0.12;
+          const ease = 1 - Math.pow(1 - u, 2);
+          const hopY = Math.sin(u * Math.PI) * 0.24;
+          const standingNow = u >= 0.4;
+          if (currentStanding !== standingNow) applyOutfitPose(currentOutfitNight, standingNow);
+
+          scientist.characterGroup.visible = true;
+          scientist.characterGroup.scale.setScalar(1);
+          scientist.characterGroup.position.set(STEP_OFF_X * ease, 0, STEP_OFF_Z * ease);
+          scientist.characterGroup.rotation.y = lerpAngle(SCIENTIST_SEATED_YAW, EXIT_YAW, ease);
+
+          const baseH = THREE.MathUtils.lerp(0.78, 0.48, ease);
+          scientist.bodyGroup.position.y = baseH + hopY;
+          scientist.bodyGroup.scale.set(1 - hopY * 0.25, 1 + hopY * 0.35, 1 - hopY * 0.25);
+          scientist.bodyGroup.rotation.set(0, 0, 0);
+
+          scientist.walkLegLPivot.rotation.x = 0;
+          scientist.walkLegRPivot.rotation.x = 0;
+          scientist.waveArmPivot.rotation.set(0, 0, THREE.MathUtils.lerp(0, 1.72, ease));
+          scientist.tinkerArmPivot.rotation.set(THREE.MathUtils.lerp(0, 0.85, ease), 0, 0);
+          scientist.headGroup.rotation.set(0, 0, 0);
+        } else if (p < 0.46) {
+          // Phase 2: Briskly walk out of the room (wearing the previous outfit!)
+          const u = (p - 0.12) / 0.34;
+          if (!currentStanding) applyOutfitPose(currentOutfitNight, true);
+
+          scientist.characterGroup.visible = true;
+          scientist.characterGroup.position.set(
+            THREE.MathUtils.lerp(STEP_OFF_X, EXIT_X, u),
+            0,
+            THREE.MathUtils.lerp(STEP_OFF_Z, EXIT_Z, u)
+          );
+          scientist.characterGroup.rotation.y = EXIT_YAW;
+
+          // Fade/pop smoothly as they step off the cutaway edge of the wooden floor
+          const edgeScale = u > 0.76 ? Math.max(0.001, 1 - (u - 0.76) / 0.24) : 1;
+          scientist.characterGroup.scale.setScalar(edgeScale);
+
+          const walkPhase = u * Math.PI * 6.5;
+          const stride = Math.sin(walkPhase);
+          const stepBob = Math.abs(stride) * 0.085;
+
+          scientist.bodyGroup.position.y = 0.48 + stepBob;
+          scientist.bodyGroup.scale.set(1, 1, 1);
+          scientist.bodyGroup.rotation.set(0.08, 0, stride * 0.065);
+
+          scientist.walkLegLPivot.rotation.x = stride * 0.62;
+          scientist.walkLegRPivot.rotation.x = -stride * 0.62;
+          scientist.waveArmPivot.rotation.set(-stride * 0.55, 0, 1.72);
+          scientist.tinkerArmPivot.rotation.set(0.85 + stride * 0.55, 0, 0);
+          scientist.headGroup.rotation.set(-0.04, stride * 0.08, -stride * 0.05);
+        } else if (p < 0.54) {
+          // Phase 3: Off-stage quick uniform change!
+          scientist.characterGroup.visible = false;
+          if (currentOutfitNight !== pendingOutfitNight || !currentStanding) {
+            applyOutfitPose(pendingOutfitNight, true);
+          }
+        } else if (p < 0.88) {
+          // Phase 4: Walk happily back into the room in the NEW uniform!
+          const u = (p - 0.54) / 0.34;
+          if (currentOutfitNight !== pendingOutfitNight || !currentStanding) {
+            applyOutfitPose(pendingOutfitNight, true);
+          }
+
+          scientist.characterGroup.visible = true;
+          scientist.characterGroup.position.set(
+            THREE.MathUtils.lerp(EXIT_X, STEP_OFF_X, u),
+            0,
+            THREE.MathUtils.lerp(EXIT_Z, STEP_OFF_Z, u)
+          );
+          scientist.characterGroup.rotation.y = RETURN_YAW;
+
+          const edgeScale = u < 0.24 ? Math.max(0.001, u / 0.24) : 1;
+          scientist.characterGroup.scale.setScalar(edgeScale);
+
+          const walkPhase = u * Math.PI * 6.5;
+          const stride = Math.sin(walkPhase);
+          const stepBob = Math.abs(stride) * 0.085;
+
+          scientist.bodyGroup.position.y = 0.48 + stepBob;
+          scientist.bodyGroup.scale.set(1, 1, 1);
+          scientist.bodyGroup.rotation.set(0.08, 0, stride * 0.065);
+
+          scientist.walkLegLPivot.rotation.x = stride * 0.62;
+          scientist.walkLegRPivot.rotation.x = -stride * 0.62;
+          scientist.waveArmPivot.rotation.set(-stride * 0.55, 0, 1.72);
+          scientist.tinkerArmPivot.rotation.set(0.85 + stride * 0.55, 0, 0);
+          scientist.headGroup.rotation.set(-0.04, stride * 0.08, -stride * 0.05);
+        } else {
+          // Phase 5: Hop back onto the wooden stool with a cozy cartoon settle!
+          const u = (p - 0.88) / 0.12;
+          const ease = 1 - Math.pow(1 - u, 2);
+          const hopY = u < 0.72 ? Math.sin((u / 0.72) * Math.PI) * 0.28 : 0;
+          const landSquash = u >= 0.72 ? Math.sin(((u - 0.72) / 0.28) * Math.PI) * 0.14 : 0;
+          const standingNow = u < 0.45;
+          if (currentStanding !== standingNow) applyOutfitPose(pendingOutfitNight, standingNow);
+
+          scientist.characterGroup.visible = true;
+          scientist.characterGroup.scale.setScalar(1);
+          scientist.characterGroup.position.set(STEP_OFF_X * (1 - ease), 0, STEP_OFF_Z * (1 - ease));
+          scientist.characterGroup.rotation.y = lerpAngle(RETURN_YAW, SCIENTIST_SEATED_YAW, ease);
+
+          const baseH = THREE.MathUtils.lerp(0.48, 0.78, ease);
+          scientist.bodyGroup.position.y = baseH + hopY;
+          scientist.bodyGroup.scale.set(
+            1 + landSquash * 0.65,
+            1 - landSquash,
+            1 + landSquash * 0.65
+          );
+          scientist.bodyGroup.rotation.set(0, 0, 0);
+
+          scientist.walkLegLPivot.rotation.x = 0;
+          scientist.walkLegRPivot.rotation.x = 0;
+          scientist.waveArmPivot.rotation.set(0, 0, THREE.MathUtils.lerp(1.72, 0, ease));
+          scientist.tinkerArmPivot.rotation.set(THREE.MathUtils.lerp(0.85, 0, ease), 0, 0);
+          scientist.headGroup.rotation.set(0, 0, 0);
+        }
+
+        if (outfitChangeProgress >= 1) {
+          applyOutfitPose(pendingOutfitNight, false);
+          scientist.characterGroup.visible = true;
+          scientist.characterGroup.scale.setScalar(1);
+          scientist.characterGroup.position.set(0, 0, 0);
+          scientist.characterGroup.rotation.y = SCIENTIST_SEATED_YAW;
+          scientist.bodyGroup.rotation.set(0, 0, 0);
+          scientist.waveArmPivot.rotation.set(0, 0, 0);
+          scientist.tinkerArmPivot.rotation.set(0, 0, 0);
+          scientist.walkLegLPivot.rotation.x = 0;
+          scientist.walkLegRPivot.rotation.x = 0;
+        }
+      } else {
+        if (currentOutfitNight !== nightTarget || currentStanding) {
+          applyOutfitPose(nightTarget, false);
+        }
+        scientist.characterGroup.visible = true;
+        scientist.characterGroup.scale.setScalar(1);
+        scientist.characterGroup.position.set(0, 0, 0);
+        scientist.characterGroup.rotation.y = SCIENTIST_SEATED_YAW;
+        scientist.bodyGroup.rotation.set(0, 0, 0);
+        scientist.bodyGroup.scale.set(1 - pop * 0.6, 1 + pop, 1 - pop * 0.6);
+        scientist.bodyGroup.position.y = 0.78 + Math.sin(t2d * 2.6) * 0.032;
+
+        const targetHeadY = isEngaged ? -0.42 : -0.18 + smoothPointer.x * 0.3;
+        const targetHeadX = isEngaged ? -0.14 : 0.04 - smoothPointer.y * 0.12;
+        scientist.headGroup.rotation.y +=
+          (targetHeadY - scientist.headGroup.rotation.y) * Math.min(1, dt * 7);
+        scientist.headGroup.rotation.x +=
+          (targetHeadX - scientist.headGroup.rotation.x) * Math.min(1, dt * 7);
+        scientist.headGroup.rotation.z = Math.sin(t2d * 1.8) * 0.04;
+
+        scientist.waveArmPivot.rotation.x = 0;
+        scientist.waveArmPivot.rotation.z = isEngaged
+          ? Math.sin(t2d * 10.5) * 0.34
+          : Math.sin(t2d * 2.2) * 0.05;
+        // Faster cute typing hand motion by day, gentle stirring/tinkering by night!
+        scientist.tinkerArmPivot.rotation.z = 0;
+        scientist.tinkerArmPivot.rotation.x = nightTarget
+          ? Math.sin(t2d * 3.6) * 0.09
+          : Math.sin(t2d * 8.5) * 0.075;
+      }
 
       const blinkCycle = t2d % 3.6;
       scientist.eyesGroup.scale.y = blinkCycle > 3.45 ? 0.12 : 1.0;
-
-      scientist.waveArmPivot.rotation.z = isEngaged
-        ? Math.sin(t2d * 10.5) * 0.34
-        : Math.sin(t2d * 2.2) * 0.05;
-      // Faster cute typing hand motion by day, gentle stirring/tinkering by night!
-      scientist.tinkerArmPivot.rotation.x = nightTarget
-        ? Math.sin(t2d * 3.6) * 0.09
-        : Math.sin(t2d * 8.5) * 0.075;
 
       // 5. NIGHT SCIENTIST DESK PROPS (Flask, Leather Notes, Microscope, Bottle, Telescope)
       scienceDesk.apparatusGroup.visible = showNight;
@@ -610,7 +889,14 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
           Math.sin(t2d * (plantHovered ? 5 : 1.5)) * (plantHovered ? 0.04 : 0.012);
       }
 
-      // 7. Shared Shelf Sprout & Chalkboard Bounce
+      // 7. Shared Shelf Sprout, Chalkboard & Satire Wall Portraits Wobble
+      if (portraitsBounceRef.current > 0) {
+        portraitsBounceRef.current = Math.max(0, portraitsBounceRef.current - dt * 2.2);
+        const pw = portraitsBounceRef.current;
+        const swing = Math.sin(pw * Math.PI * 4) * 0.16 * pw;
+        room.presidentFrame.rotation.z = -0.032 * portraitsCrookedRef.current + swing;
+        room.vpFrame.rotation.z = 0.026 * portraitsCrookedRef.current - swing * 0.85;
+      }
       if (sproutBounceRef.current > 0) {
         sproutBounceRef.current = Math.max(0, sproutBounceRef.current - dt * 2.5);
         const s = sproutBounceRef.current;
@@ -638,23 +924,42 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
 
       renderer.render(scene, camera);
 
-      // 9. Project 3D Desk & Mascot Anchors -> Clamped Screen-Space 2D Cartoon Pills
+      // 9. Project ONLY the auto-hiding lamp pull cue + single desktop hover tooltip
       const rect = renderer.domElement.getBoundingClientRect();
-      for (const anchor of ANCHOR_CONFIG) {
-        const el = labelRefs.current[anchor.id];
-        if (!el) continue;
-        projVec.copy(anchor.worldPos).project(camera);
-        const rawX = (projVec.x * 0.5 + 0.5) * rect.width;
-        const rawY = (-projVec.y * 0.5 + 0.5) * rect.height;
-        const halfW = (el.offsetWidth || 84) * 0.5;
-        const sx = Math.max(halfW + 10, Math.min(rect.width - halfW - 10, rawX));
-        const sy = Math.max(76, Math.min(rect.height - 86, rawY));
-        el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-        el.style.opacity = anchor.id === 'telescopePeek' ? nightPropScale.toFixed(2) : '1';
+
+      const hoverEl = hoverTooltipRef.current;
+      if (hoverEl) {
+        const activeHover = hoveredRef.current;
+        const isDesktop = rect.width >= 768;
+        if (isDesktop && activeHover) {
+          if (activeHover === 'lamp') {
+            lamp.pullWeight.getWorldPosition(projVec);
+            projVec.y -= 0.38;
+          } else {
+            const anchor = HOVER_ANCHORS[activeHover];
+            if (anchor) {
+              projVec.copy(anchor);
+            } else {
+              hoverEl.style.opacity = '0';
+            }
+          }
+          if (activeHover === 'lamp' || HOVER_ANCHORS[activeHover]) {
+            projVec.project(camera);
+            const rawX = (projVec.x * 0.5 + 0.5) * rect.width;
+            const rawY = (-projVec.y * 0.5 + 0.5) * rect.height;
+            const halfW = (hoverEl.offsetWidth || 96) * 0.5;
+            const sx = Math.max(halfW + 14, Math.min(rect.width - halfW - 14, rawX));
+            const sy = Math.max(78, Math.min(rect.height - 96, rawY));
+            hoverEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+            hoverEl.style.opacity = '1';
+          }
+        } else {
+          hoverEl.style.opacity = '0';
+        }
       }
 
       // Track swinging brass pull-weight directly for the auto-hiding "Pull me! 🌙" cue pill!
-      const lampPill = labelRefs.current.lampPull;
+      const lampPill = lampPillRef.current;
       if (lampPill) {
         lamp.pullWeight.getWorldPosition(pullWorldVec);
         pullWorldVec.project(camera);
@@ -677,6 +982,7 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
       ro.disconnect();
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('click', onCanvasClick);
       renderer.dispose();
       if (renderer.domElement.parentElement === container) {
         container.removeChild(renderer.domElement);
@@ -697,17 +1003,17 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     );
   }
 
+  const hoverLabel = getHoverLabel(hoveredId, isNight, noteCount);
+
   return (
     <div
       ref={containerRef}
       style={{ cursor: hoveredId ? 'pointer' : 'default' }}
-      className="relative h-full w-full overflow-hidden select-none"
+      className="relative h-full w-full touch-manipulation overflow-hidden select-none"
     >
       {/* Auto-Hiding "Pull me! 🌙" Cue Pill right beside the brass pull-chain until first pull */}
       <button
-        ref={(el) => {
-          labelRefs.current.lampPull = el;
-        }}
+        ref={lampPillRef}
         type="button"
         onClick={(e) => {
           e.stopPropagation();
@@ -724,114 +1030,15 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
         ← Pull me! 🌙
       </button>
 
-      {/* 1. Left-Outer Pill: Projects (Day Monitor) <-> Apparatus (Night Flask) */}
-      <button
-        ref={(el) => {
-          labelRefs.current.experiments = el;
-        }}
-        type="button"
-        onClick={() => onAction('experiments')}
+      {/* Single Desktop-Only Hover Tooltip (hidden on mobile & completely absent at rest!) */}
+      <div
+        ref={hoverTooltipRef}
         style={{ opacity: 0 }}
-        className={`cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full px-2.5 py-0.5 font-display text-[11px] font-bold whitespace-nowrap sm:px-3.5 sm:py-1 sm:text-sm ${
-          hoveredId === 'experiments' ? 'scale-105 bg-amber-200 text-[#2c211b]' : ''
-        }`}
+        aria-hidden="true"
+        className="cartoon-pill pointer-events-none absolute top-0 left-0 z-20 hidden rounded-full bg-amber-200 px-3.5 py-1 font-display text-xs font-bold whitespace-nowrap text-[#2c211b] transition-opacity duration-150 md:block"
       >
-        {isNight ? 'Apparatus' : 'Projects 💻'}
-      </button>
-
-      {/* 2. Mini Quick Toy Pill: Theme! (Day Monitor) <-> Mix! (Night Flask) */}
-      <button
-        ref={(el) => {
-          labelRefs.current.quickAction = el;
-        }}
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onQuickDeskAction();
-        }}
-        style={{ opacity: 0 }}
-        className="cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full bg-amber-200 px-2.5 py-0.5 font-display text-[11px] font-bold whitespace-nowrap text-[#2c211b]"
-        title={isNight ? 'Mix potion color!' : 'Switch code editor theme!'}
-      >
-        {isNight ? 'Mix! ✨' : 'Theme! ✨'}
-      </button>
-
-      {/* 3. Left-Inner Pill: Dev Notes (Day Laptop) <-> Notes (Night Field Journal) */}
-      <button
-        ref={(el) => {
-          labelRefs.current.notes = el;
-        }}
-        type="button"
-        onClick={() => onAction('notes')}
-        style={{ opacity: 0 }}
-        className={`cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full px-2.5 py-0.5 font-display text-[11px] font-bold whitespace-nowrap sm:px-3.5 sm:py-1 sm:text-sm ${
-          hoveredId === 'notes' ? 'scale-105 bg-amber-200 text-[#2c211b]' : ''
-        }`}
-      >
-        Notes ({noteCount})
-      </button>
-
-      {/* 4. Mascot Pill: About Me */}
-      <button
-        ref={(el) => {
-          labelRefs.current.scientist = el;
-        }}
-        type="button"
-        onClick={() => onAction('scientist')}
-        style={{ opacity: 0 }}
-        className={`cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full bg-amber-100 px-4 py-1 font-display text-xs font-bold whitespace-nowrap text-[#2c211b] sm:text-sm ${
-          hoveredId === 'scientist' ? 'scale-105 bg-amber-200' : ''
-        }`}
-      >
-        About Me 👋
-      </button>
-
-      {/* 5. Center-Right Curiosity Toy Pill: Debug Duck (Day) <-> Microscope (Night) */}
-      <button
-        ref={(el) => {
-          labelRefs.current.curiosityTool = el;
-        }}
-        type="button"
-        onClick={() => onAction(isNight ? 'microscope' : 'duck')}
-        style={{ opacity: 0 }}
-        className={`cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full bg-amber-200 px-2.5 py-0.5 font-display text-[11px] font-bold whitespace-nowrap text-[#2c211b] sm:px-3.5 sm:py-1 sm:text-sm ${
-          hoveredId === 'microscope' || hoveredId === 'duck' ? 'scale-105' : ''
-        }`}
-      >
-        {isNight ? (microscopeLit ? 'Microscope 🔬' : 'Focus Lens 🔬') : 'Debug 🦆'}
-      </button>
-
-      {/* 6. Right-Outer Pill: Say Hi (Coffee & Mail by Day / Bottled Letter by Night) */}
-      <button
-        ref={(el) => {
-          labelRefs.current.contact = el;
-        }}
-        type="button"
-        onClick={() => onAction('contact')}
-        style={{ opacity: 0 }}
-        className={`cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full px-3.5 py-1 font-display text-xs font-bold whitespace-nowrap sm:text-sm ${
-          hoveredId === 'contact' ? 'scale-105 bg-amber-200 text-[#2c211b]' : ''
-        }`}
-      >
-        Say Hi! 💌
-      </button>
-      {/* 7. Night-Only Telescope Planetarium Peek Pill right beside the brass eyepiece */}
-      <button
-        ref={(el) => {
-          labelRefs.current.telescopePeek = el;
-        }}
-        type="button"
-        onClick={() => onAction('telescope')}
-        style={{ opacity: 0 }}
-        aria-hidden={!isNight}
-        tabIndex={isNight ? 0 : -1}
-        className={`cartoon-pill absolute top-0 left-0 z-20 cursor-pointer rounded-full bg-amber-200 px-2.5 py-0.5 font-display text-[11px] font-bold whitespace-nowrap text-[#2c211b] sm:px-3 sm:py-1 sm:text-xs ${
-          !isNight ? 'pointer-events-none' : hoveredId === 'telescope' ? 'scale-105' : ''
-        }`}
-        title="Peek through the telescope into the Mini Planetarium!"
-      >
-        Peek Sky 🔭
-      </button>
+        {hoverLabel}
+      </div>
     </div>
   );
 };
