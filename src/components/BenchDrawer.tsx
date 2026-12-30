@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, ArrowUpRight, Check, Copy, ExternalLink, Send, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Check, Copy, ExternalLink, X } from 'lucide-react';
 import type { LabExperiment, LabProfile, NoteSummary } from '../data/labData';
 import { ScientistAvatar } from './cartoon/ScientistMascot';
 
@@ -34,8 +34,6 @@ export const BenchDrawer: React.FC<BenchDrawerProps> = ({
 }) => {
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
 
   useEffect(() => {
     setSelectedSlug(null);
@@ -328,65 +326,6 @@ export const BenchDrawer: React.FC<BenchDrawerProps> = ({
                       </a>
                     ))}
                   </div>
-
-                  {/* Friendly Note Form */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      setSent(true);
-                      setForm({ name: '', email: '', message: '' });
-                    }}
-                    className="space-y-3 rounded-2xl border-[2.5px] border-[var(--lab-outline)] bg-[var(--lab-card-soft)] p-4"
-                  >
-                    <div className="font-display text-base font-bold">Drop a letter on the desk ✨</div>
-                    {sent ? (
-                      <div className="rounded-xl border-2 border-[var(--lab-outline)] bg-emerald-100 p-4 text-sm font-medium text-[#2c211b]">
-                        Sealed and delivered (demo)! Connect this form to your favorite email
-                        handler when ready.
-                        <button
-                          type="button"
-                          onClick={() => setSent(false)}
-                          className="mt-2 block cursor-pointer font-display font-bold underline"
-                        >
-                          Write another
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <input
-                          type="text"
-                          required
-                          placeholder="Your name"
-                          value={form.name}
-                          onChange={(e) => setForm({ ...form, name: e.target.value })}
-                          className="w-full rounded-xl border-2 border-[var(--lab-outline)] bg-[var(--lab-card)] px-3.5 py-2 text-sm focus:outline-none"
-                        />
-                        <input
-                          type="email"
-                          required
-                          placeholder="Your email"
-                          value={form.email}
-                          onChange={(e) => setForm({ ...form, email: e.target.value })}
-                          className="w-full rounded-xl border-2 border-[var(--lab-outline)] bg-[var(--lab-card)] px-3.5 py-2 text-sm focus:outline-none"
-                        />
-                        <textarea
-                          rows={3}
-                          required
-                          placeholder="Say hello..."
-                          value={form.message}
-                          onChange={(e) => setForm({ ...form, message: e.target.value })}
-                          className="w-full resize-none rounded-xl border-2 border-[var(--lab-outline)] bg-[var(--lab-card)] px-3.5 py-2 text-sm focus:outline-none"
-                        />
-                        <button
-                          type="submit"
-                          className="cartoon-pill inline-flex cursor-pointer items-center gap-2 rounded-full bg-amber-200! px-5 py-2 font-display text-sm font-bold text-[#2c211b]!"
-                        >
-                          <Send className="h-4 w-4" />
-                          Send Note
-                        </button>
-                      </>
-                    )}
-                  </form>
                 </div>
               )}
             </div>
