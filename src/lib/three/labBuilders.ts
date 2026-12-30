@@ -913,24 +913,21 @@ export function createOldLabDiorama(): OldDioramaRefs {
 
   // Back-Right Wall (x = +4.5) built as 4 clean segments around a REAL OPEN WINDOW CUTOUT!
   // Window opening spans z ∈ [-0.55, +1.05] (width 1.6) and y ∈ [0.68, 2.32] (height 1.64)
+  // Interior right-wall faces away from the outside sun, so it stays in clean ambient shade without back-projected window-frame artifacts.
   const wallRightBack = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.4, 2.2), wallMat));
   wallRightBack.position.set(4.5, 1.35, -1.65);
-  wallRightBack.receiveShadow = true;
   group.add(wallRightBack);
 
   const wallRightFront = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.4, 3.0), wallMat));
   wallRightFront.position.set(4.5, 1.35, 2.55);
-  wallRightFront.receiveShadow = true;
   group.add(wallRightFront);
 
   const wallRightSill = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.03, 1.6), wallMat));
   wallRightSill.position.set(4.5, -0.335, 0.25);
-  wallRightSill.receiveShadow = true;
   group.add(wallRightSill);
 
   const wallRightTop = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.73, 1.6), wallMat));
   wallRightTop.position.set(4.5, 3.185, 0.25);
-  wallRightTop.receiveShadow = true;
   group.add(wallRightTop);
 
   // Dark Antique Wood Wainscoting Trim along both corner walls
@@ -942,7 +939,6 @@ export function createOldLabDiorama(): OldDioramaRefs {
 
   const wRight = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 6.6), wainscotMat));
   wRight.position.set(4.35, -0.55, 0.65);
-  wRight.receiveShadow = true;
   group.add(wRight);
 
   // Real OPEN Wooden Casement Window with Outdoor Sky Backdrop + Two Swung-Open Sashes!
@@ -961,11 +957,14 @@ export function createOldLabDiorama(): OldDioramaRefs {
   // Deep Wooden Outer Frame & Protruding Window Sill
   const frameTop = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 1.84), winFrameMat));
   frameTop.position.set(4.48, 2.36, 0.25);
+  frameTop.receiveShadow = true;
   const frameBot = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 1.98), winFrameMat));
   frameBot.position.set(4.42, 0.64, 0.25);
+  frameBot.castShadow = true;
   frameBot.receiveShadow = true;
   const frameL = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.76, 0.14), winFrameMat));
   frameL.position.set(4.48, 1.5, -0.6);
+  frameL.receiveShadow = true;
   const frameR = frameL.clone();
   frameR.position.z = 1.1;
   windowGroup.add(frameTop, frameBot, frameL, frameR);
@@ -1000,6 +999,10 @@ export function createOldLabDiorama(): OldDioramaRefs {
     side1.position.set(0, 0, dirZ * 0.04);
     const side2 = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.06, h, 0.08), winFrameMat));
     side2.position.set(0, 0, dirZ * (w - 0.04));
+    for (const bar of [topBar, botBar, midBar, side1, side2]) {
+      bar.castShadow = true;
+      bar.receiveShadow = true;
+    }
     hinge.add(topBar, botBar, midBar, side1, side2);
     return hinge;
   };
@@ -1060,16 +1063,21 @@ export function createOldLabDiorama(): OldDioramaRefs {
   for (const dy of [-0.48, -0.96]) {
     const drw = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.36, 0.08), drawerMat));
     drw.position.set(-2.02, dy, 0.8);
+    drw.castShadow = true;
+    drw.receiveShadow = true;
     deskGroup.add(drw);
 
     const knob = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), brassMat), 1.25);
     knob.position.set(-2.02, dy, 0.88);
+    knob.castShadow = true;
     deskGroup.add(knob);
   }
 
   // Front Desk Apron Bar (leaves legroom on the right where the Scientist sits!)
   const apron = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.24, 0.14), woodBodyMat));
   apron.position.set(0.55, -0.34, 0.72);
+  apron.castShadow = true;
+  apron.receiveShadow = true;
   deskGroup.add(apron);
 
   // Brass corner studs on tabletop
@@ -1090,6 +1098,7 @@ export function createOldLabDiorama(): OldDioramaRefs {
   const chalkboard = new THREE.Group();
   const boardFrame = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.36, 0.12), winFrameMat));
   boardFrame.castShadow = true;
+  boardFrame.receiveShadow = true;
   chalkboard.add(boardFrame);
 
   const dayChalkTex = makeChalkboardTexture('code');
@@ -1101,6 +1110,8 @@ export function createOldLabDiorama(): OldDioramaRefs {
 
   const ledge = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.09, 0.18), winFrameMat));
   ledge.position.set(0, -0.68, 0.08);
+  ledge.castShadow = true;
+  ledge.receiveShadow = true;
   chalkboard.add(ledge);
 
   chalkboard.position.set(-1.18, 1.24, -2.47);
@@ -1118,6 +1129,8 @@ export function createOldLabDiorama(): OldDioramaRefs {
   for (const bx of [-0.68, 0.68]) {
     const br = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.36), wainscotMat));
     br.position.set(bx, -0.22, -0.06);
+    br.castShadow = true;
+    br.receiveShadow = true;
     shelfGroup.add(br);
   }
 
@@ -1127,27 +1140,33 @@ export function createOldLabDiorama(): OldDioramaRefs {
   const pot = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.28, 14), potMat), 1.12);
   pot.position.y = 0.14;
   pot.castShadow = true;
+  pot.receiveShadow = true;
   sproutGroup.add(pot);
 
   const rim = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.2, 0.07, 14), potMat), 1.12);
   rim.position.y = 0.28;
+  rim.castShadow = true;
+  rim.receiveShadow = true;
   sproutGroup.add(rim);
 
   const leafMat = toonMat(0x64cf92);
   const stem = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.22, 8), leafMat), 1.3);
   stem.position.y = 0.38;
+  stem.castShadow = true;
   sproutGroup.add(stem);
 
   const leafL = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), leafMat), 1.15);
   leafL.scale.set(1.2, 0.55, 0.8);
   leafL.position.set(-0.1, 0.48, 0);
   leafL.rotation.z = 0.45;
+  leafL.castShadow = true;
   sproutGroup.add(leafL);
 
   const leafR = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), leafMat), 1.15);
   leafR.scale.set(1.2, 0.55, 0.8);
   leafR.position.set(0.1, 0.5, 0);
   leafR.rotation.z = -0.45;
+  leafR.castShadow = true;
   sproutGroup.add(leafR);
 
   sproutGroup.position.set(-0.62, 0.065, 0.04);
@@ -1157,10 +1176,16 @@ export function createOldLabDiorama(): OldDioramaRefs {
   // Cute Toon Apothecary Bottles & Hourglass on Shelf
   const b1 = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.4, 14), toonMat(0xe59c43)), 1.12);
   b1.position.set(0.02, 0.26, 0);
+  b1.castShadow = true;
+  b1.receiveShadow = true;
   const b2 = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.32, 14), toonMat(0x70bfb4)), 1.12);
   b2.position.set(0.42, 0.22, 0.04);
+  b2.castShadow = true;
+  b2.receiveShadow = true;
   const b3 = addInkHull(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.22), toonMat(0xc9645b)), 1.1);
   b3.position.set(0.76, 0.23, 0.02);
+  b3.castShadow = true;
+  b3.receiveShadow = true;
   shelfGroup.add(b1, b2, b3);
 
   shelfGroup.position.set(2.95, 1.12, -2.26);
@@ -1372,12 +1397,14 @@ export function createOldLabDiorama(): OldDioramaRefs {
   devBook1.position.set(-0.22, 0.08, 0.22);
   devBook1.rotation.y = 0.22;
   devBook1.castShadow = true;
+  devBook1.receiveShadow = true;
   dayWindowPlantGroup.add(devBook1);
 
   const devBook2 = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.46), toonMat(0xe5a24c)));
   devBook2.position.set(-0.2, 0.23, 0.2);
   devBook2.rotation.y = -0.14;
   devBook2.castShadow = true;
+  devBook2.receiveShadow = true;
   dayWindowPlantGroup.add(devBook2);
 
   // Cute Tall Ceramic Floor Planter with Leafy Plant catching afternoon sun!
@@ -1387,6 +1414,7 @@ export function createOldLabDiorama(): OldDioramaRefs {
   );
   planterPot.position.set(0.18, 0.24, -0.14);
   planterPot.castShadow = true;
+  planterPot.receiveShadow = true;
   dayWindowPlantGroup.add(planterPot);
 
   const planterRim = addInkHull(
@@ -1394,6 +1422,8 @@ export function createOldLabDiorama(): OldDioramaRefs {
     1.08
   );
   planterRim.position.set(0.18, 0.48, -0.14);
+  planterRim.castShadow = true;
+  planterRim.receiveShadow = true;
   dayWindowPlantGroup.add(planterRim);
 
   const leafyMat = toonMat(0x52b788);
@@ -1410,6 +1440,7 @@ export function createOldLabDiorama(): OldDioramaRefs {
       1.25
     );
     stem.position.set((lx + 0.18) * 0.5, ly - 0.18, (lz - 0.14) * 0.5);
+    stem.castShadow = true;
     dayWindowPlantGroup.add(stem);
 
     const lf = addInkHull(
@@ -1420,6 +1451,7 @@ export function createOldLabDiorama(): OldDioramaRefs {
     lf.position.set(lx, ly, lz);
     lf.rotation.set(rx, 0.3, rz);
     lf.castShadow = true;
+    lf.receiveShadow = true;
     dayWindowPlantGroup.add(lf);
   });
 
@@ -1495,7 +1527,8 @@ export function createVintageLamp3D(): VintageLampRefs {
   ];
   const shade = addInkHull(new THREE.Mesh(new THREE.LatheGeometry(shadePts, 24), enamelMat), 1.045);
   shade.position.y = -1.32;
-  shade.castShadow = true;
+  // Ceiling lamp sits well above the window opening, so daytime window light shouldn't cast a floating shade shadow onto the wall
+  shade.castShadow = false;
   pivot.add(shade);
 
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.032, 10, 28), brassMat);
@@ -1665,6 +1698,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   const footRing = addInkHull(new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.028, 8, 22), brassMat), 1.25);
   footRing.rotation.x = Math.PI / 2;
   footRing.position.y = 0.28;
+  footRing.castShadow = true;
   stoolGroup.add(footRing);
   root.add(stoolGroup);
 
@@ -1683,15 +1717,18 @@ export function createSeatedScientist3D(): Scientist3DRefs {
     const thigh = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 6, 10), jeansMat), 1.12);
     thigh.rotation.x = Math.PI / 2.2;
     thigh.position.set(sx, 0.08, 0.2);
+    thigh.castShadow = true;
     casualSeatedLegs.add(thigh);
 
     const shin = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.3, 6, 10), jeansMat), 1.12);
     shin.position.set(sx, -0.2, 0.36);
+    shin.castShadow = true;
     casualSeatedLegs.add(shin);
 
     const shoe = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), sneakerMat), 1.12);
     shoe.scale.set(0.92, 0.68, 1.38);
     shoe.position.set(sx, -0.42, 0.43);
+    shoe.castShadow = true;
     casualSeatedLegs.add(shoe);
 
     const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.11, 0.04, 12), soleMat);
@@ -1707,10 +1744,12 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   const sweater = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 0.86, 20), sweaterMat), 1.07);
   sweater.position.y = 0.48;
   sweater.castShadow = true;
+  sweater.receiveShadow = true;
   casualTorso.add(sweater);
 
   const sweaterHem = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.415, 0.1, 20), toonMat(0x3e7d6a)), 1.06);
   sweaterHem.position.y = 0.08;
+  sweaterHem.castShadow = true;
   casualTorso.add(sweaterHem);
 
   const collarRing = addInkHull(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 20), teeMat), 1.18);
@@ -1734,15 +1773,18 @@ export function createSeatedScientist3D(): Scientist3DRefs {
     const pThigh = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.24, 6, 10), pajamaMat), 1.12);
     pThigh.rotation.x = Math.PI / 2.2;
     pThigh.position.set(sx, 0.08, 0.2);
+    pThigh.castShadow = true;
     pajamaSeatedLegs.add(pThigh);
 
     const pShin = addInkHull(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.3, 6, 10), pajamaMat), 1.12);
     pShin.position.set(sx, -0.2, 0.36);
+    pShin.castShadow = true;
     pajamaSeatedLegs.add(pShin);
 
     const slipper = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), slipperMat), 1.12);
     slipper.scale.set(0.96, 0.72, 1.42);
     slipper.position.set(sx, -0.43, 0.43);
+    slipper.castShadow = true;
     pajamaSeatedLegs.add(slipper);
   }
   bodyGroup.add(pajamaSeatedLegs);
@@ -1754,6 +1796,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
   const pjTop = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.88, 20), pajamaMat), 1.07);
   pjTop.position.y = 0.48;
   pjTop.castShadow = true;
+  pjTop.receiveShadow = true;
   pajamaTorso.add(pjTop);
 
   // Pajama Piping Collar + Cute Wooden Buttons
@@ -1839,6 +1882,7 @@ export function createSeatedScientist3D(): Scientist3DRefs {
 
   const handR = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), skinMat), 1.14);
   handR.position.set(0.06, -0.15, 0.47);
+  handR.castShadow = true;
   tinkerArmPivot.add(handR);
   bodyGroup.add(tinkerArmPivot);
 
@@ -1862,12 +1906,14 @@ export function createSeatedScientist3D(): Scientist3DRefs {
 
   const handL = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), skinMat), 1.14);
   handL.position.set(-0.37, 0.33, 0.14);
+  handL.castShadow = true;
   waveArmPivot.add(handL);
   bodyGroup.add(waveArmPivot);
 
   // Neck
   const neck = addInkHull(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.18, 14), skinMat), 1.12);
   neck.position.y = 0.98;
+  neck.castShadow = true;
   bodyGroup.add(neck);
 
   /* ---- Articulated Cute Cartoon Head (Round Glasses + Yellow Pencil Behind Ear!) ---- */
@@ -2459,6 +2505,8 @@ export function createProgrammerDesk3D(): ProgrammerDeskRefs {
   const sticky1 = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.24), toonMat(0xfde047)));
   sticky1.position.set(0.56, 0.02, 0.14);
   sticky1.rotation.y = -0.22;
+  sticky1.castShadow = true;
+  sticky1.receiveShadow = true;
   laptopGroup.add(sticky1);
 
   tagInteractive(laptopGroup, 'notes');
@@ -2510,6 +2558,7 @@ export function createProgrammerDesk3D(): ProgrammerDeskRefs {
   const dBeak = addInkHull(new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.14, 10), duckOrange), 1.16);
   dBeak.rotation.z = -Math.PI / 2;
   dBeak.position.set(0.28, 0.4, 0);
+  dBeak.castShadow = true;
   duckBody.add(dBeak);
 
   // Cute Duck Eyes
@@ -2559,6 +2608,7 @@ export function createProgrammerDesk3D(): ProgrammerDeskRefs {
   const mugHandle = addInkHull(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.032, 8, 16, Math.PI), mugMat), 1.2);
   mugHandle.rotation.z = -Math.PI / 2;
   mugHandle.position.set(0.05, 0.18, 0.08);
+  mugHandle.castShadow = true;
   coffeeMailGroup.add(mugHandle);
 
   // Cute Rising Cartoon Steam Puffs above Coffee Mug!

@@ -189,22 +189,27 @@ export const OldLabScene3D: React.FC<OldLabScene3DProps> = ({
     camera.position.copy(baseCamPos);
     camera.lookAt(lookTarget);
 
-    // Clean Cel-Shading Lighting Rig
+    // Clean Cel-Shading Lighting Rig (Daylight streams consistently from the open right-wall window!)
     const hemiLight = new THREE.HemisphereLight(0xfff9ea, 0x9c6e4b, 1.32);
     scene.add(hemiLight);
 
     const sunLight = new THREE.DirectionalLight(0xfff4d8, 1.42);
-    sunLight.position.set(5.8, 7.5, 4.2);
+    // Positioned outside the right-wall open window (+X), at a realistic warm afternoon elevation (~31°)
+    // and slightly +Z to match the afternoon sun in the upper-right of the window sky.
+    sunLight.position.set(9.8, 6.2, 2.2);
+    sunLight.target.position.set(-0.2, 0.0, 0.0);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 26;
-    sunLight.shadow.camera.left = -6.5;
-    sunLight.shadow.camera.right = 6.5;
-    sunLight.shadow.camera.top = 6.5;
+    sunLight.shadow.camera.far = 28;
+    sunLight.shadow.camera.left = -6.0;
+    sunLight.shadow.camera.right = 6.0;
+    sunLight.shadow.camera.top = 5.5;
     sunLight.shadow.camera.bottom = -4.5;
-    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.bias = -0.0003;
+    sunLight.shadow.normalBias = 0.025;
     scene.add(sunLight);
+    scene.add(sunLight.target);
 
     const warmPoolLight = new THREE.PointLight(0xffd278, 0.08, 8.5, 1.4);
     warmPoolLight.position.set(0.15, 1.9, 0.45);
