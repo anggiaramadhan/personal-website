@@ -9,42 +9,114 @@ function formatInline(text: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
+    .replace(
+      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      '<a href="$2" target="_blank" rel="noreferrer">$1</a>'
+    )
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
 }
 
 function renderMarkdownBody(body: string): string {
-  const blocks = body.trim().split(/\n\s*\n/);
-  return blocks
-    .map((block) => {
-      const trimmed = block.trim();
-      if (trimmed.startsWith('## ')) {
-        return `<h2>${formatInline(trimmed.slice(3))}</h2>`;
+  const lines = body.trim().split('\n');
+  const html: string[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      i++;
+      continue;
+    }
+
+    // Fenced code blocks
+    if (trimmed.startsWith('```')) {
+      const codeLines: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i++;
       }
-      if (trimmed.startsWith('> ')) {
-        const quote = trimmed
-          .split('\n')
-          .map((l) => l.replace(/^>\s?/, ''))
-          .join(' ');
-        return `<blockquote>${formatInline(quote)}</blockquote>`;
+      if (i < lines.length) i++; // skip closing fence
+      const escaped = codeLines
+        .join('\n')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      html.push(`<pre><code>${escaped}</code></pre>`);
+      continue;
+    }
+
+    // Headings
+    if (trimmed.startsWith('### ')) {
+      html.push(`<h3>${formatInline(trimmed.slice(4))}</h3>`);
+      i++;
+      continue;
+    }
+    if (trimmed.startsWith('## ')) {
+      html.push(`<h2>${formatInline(trimmed.slice(3))}</h2>`);
+      i++;
+      continue;
+    }
+
+    // Blockquotes
+    if (trimmed.startsWith('> ')) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith('> ')) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
+        i++;
       }
-      if (trimmed.startsWith('- ') || /^\d+\.\s/.test(trimmed)) {
-        const items = trimmed
-          .split('\n')
-          .map((line) => line.replace(/^(-|\d+\.)\s+/, ''))
-          .map((item) => `<li>${formatInline(item)}</li>`)
-          .join('');
-        return `<ul>${items}</ul>`;
+      html.push(`<blockquote>${formatInline(quoteLines.join(' '))}</blockquote>`);
+      continue;
+    }
+
+    // Unordered or ordered lists
+    if (trimmed.startsWith('- ') || /^\d+\.\s/.test(trimmed)) {
+      const isOrdered = /^\d+\.\s/.test(trimmed);
+      const listItems: string[] = [];
+      while (
+        i < lines.length &&
+        (isOrdered ? /^\d+\.\s/.test(lines[i].trim()) : lines[i].trim().startsWith('- '))
+      ) {
+        const item = lines[i].trim().replace(/^(-|\d+\.)\s+/, '');
+        listItems.push(`<li>${formatInline(item)}</li>`);
+        i++;
       }
-      return `<p>${formatInline(trimmed.replace(/\n/g, ' '))}</p>`;
-    })
-    .join('\n');
+      const tag = isOrdered ? 'ol' : 'ul';
+      html.push(`<${tag}>${listItems.join('')}</${tag}>`);
+      continue;
+    }
+
+    // Paragraphs
+    const paraLines: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !lines[i].trim().startsWith('```') &&
+      !lines[i].trim().startsWith('## ') &&
+      !lines[i].trim().startsWith('### ') &&
+      !lines[i].trim().startsWith('> ') &&
+      !lines[i].trim().startsWith('- ') &&
+      !/^\d+\.\s/.test(lines[i].trim())
+    ) {
+      paraLines.push(lines[i].trim());
+      i++;
+    }
+    html.push(`<p>${formatInline(paraLines.join(' '))}</p>`);
+  }
+
+  return html.join('\n');
 }
 
 const rawNotes = await getCollection('notes');
 const sortedNotes: NoteSummary[] = rawNotes
-  .sort((a, b) => b.data.date.localeCompare(a.data.date))
+  .sort(
+    (a, b) =>
+      b.data.date.localeCompare(a.data.date) || b.data.logId.localeCompare(a.data.logId)
+  )
   .map((entry) => ({
     slug: entry.id.replace(/\.mdx?$/, ''),
     logId: entry.data.logId,

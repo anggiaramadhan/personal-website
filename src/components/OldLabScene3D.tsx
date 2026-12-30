@@ -75,7 +75,7 @@ function getHoverLabel(id: string | null, isNight: boolean, noteCount: number): 
     case 'sprout':
       return '🌱 Shelf Sprout';
     case 'portraits':
-      return '🖼️ Official Portraits (Satire)';
+      return '🖼️ Official Portraits';
     case 'windowPlant':
       return '🪴 Window Plant';
     default:

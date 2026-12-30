@@ -16,7 +16,7 @@ interface LabBenchProps {
 }
 
 const PORTRAIT_SATIRE_LINES = [
-  'Official Lab Leadership: President Meow ("Janji 100%*") & VP Quack ("Siaap Boss!"). Strictly cartoon satire! 🐱🦆',
+  'Official Lab Leadership: President Meow ("Janji 100%*") & VP Quack ("Siaap Boss!") 🐱🦆',
   'Campaign promise #1: Zero bugs in production. Promise #2: Unlimited kopi. *Terms & conditions apply! 📜',
   'Classic classroom wall detail: no matter how many times you fix them, one portrait frame is always crooked! 🖼️',
 ];
