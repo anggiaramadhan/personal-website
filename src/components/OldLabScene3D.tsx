@@ -46,9 +46,9 @@ const HOVER_ANCHORS: Record<string, THREE.Vector3> = {
   duck: new THREE.Vector3(0.68, 1.48, 0.16),
   contact: new THREE.Vector3(1.88, 1.42, -0.68),
   telescope: new THREE.Vector3(3.22, 1.45, 0.52),
-  chalkboard: new THREE.Vector3(-1.35, 3.35, -2.1),
-  sprout: new THREE.Vector3(-2.3, 3.05, -2.15),
-  portraits: new THREE.Vector3(3.42, 2.02, -2.35),
+  chalkboard: new THREE.Vector3(-1.18, 1.98, -2.35),
+  sprout: new THREE.Vector3(2.33, 1.92, -2.15),
+  portraits: new THREE.Vector3(-1.18, 2.95, -2.35),
   windowPlant: new THREE.Vector3(3.05, 1.42, 0.55),
 };
 

@@ -1088,27 +1088,27 @@ export function createOldLabDiorama(): OldDioramaRefs {
 
   /* ---- Dusty Chalkboard on Back-Left Wall (Swaps Code <-> Science!) ---- */
   const chalkboard = new THREE.Group();
-  const boardFrame = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.48, 0.12), winFrameMat));
+  const boardFrame = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.36, 0.12), winFrameMat));
   boardFrame.castShadow = true;
   chalkboard.add(boardFrame);
 
   const dayChalkTex = makeChalkboardTexture('code');
   const nightChalkTex = makeChalkboardTexture('science');
   const chalkboardSlateMat = new THREE.MeshBasicMaterial({ map: dayChalkTex });
-  const slate = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 1.22), chalkboardSlateMat);
+  const slate = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 1.12), chalkboardSlateMat);
   slate.position.z = 0.068;
   chalkboard.add(slate);
 
   const ledge = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.09, 0.18), winFrameMat));
-  ledge.position.set(0, -0.74, 0.08);
+  ledge.position.set(0, -0.68, 0.08);
   chalkboard.add(ledge);
 
-  chalkboard.position.set(-1.55, 2.05, -2.47);
+  chalkboard.position.set(-1.18, 1.24, -2.47);
   chalkboard.rotation.z = 0.025;
   tagInteractive(chalkboard, 'chalkboard');
   group.add(chalkboard);
 
-  /* ---- Antique Wooden Wall Shelf on Back Wall (Right of Chalkboard) ---- */
+  /* ---- Antique Wooden Wall Shelf on Back Wall (Right Side, Below Portrait Line) ---- */
   const shelfGroup = new THREE.Group();
   const plank = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.13, 0.56), winFrameMat));
   plank.castShadow = true;
@@ -1163,10 +1163,10 @@ export function createOldLabDiorama(): OldDioramaRefs {
   b3.position.set(0.76, 0.23, 0.02);
   shelfGroup.add(b1, b2, b3);
 
-  shelfGroup.position.set(1.08, 1.85, -2.26);
+  shelfGroup.position.set(2.95, 1.12, -2.26);
   group.add(shelfGroup);
 
-  /* ---- Classic Indonesian Classroom Wall Satire: President + Gold Crest + VP Portraits! ---- */
+  /* ---- Classic Indonesian Classroom Wall Satire: President + Gold Crest + VP Portraits (Hung Highest, Above All Other Wall Decor!) ---- */
   const portraitsGroup = new THREE.Group();
   const frameWoodMat = toonMat(0x5d3921);
   const frameGoldMat = toonMat(0xe5b852);
@@ -1176,16 +1176,16 @@ export function createOldLabDiorama(): OldDioramaRefs {
 
   const buildFramedPortrait = (tex: THREE.CanvasTexture, tiltZ: number) => {
     const fGroup = new THREE.Group();
-    const outer = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.065), frameWoodMat));
+    const outer = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.74, 0.065), frameWoodMat));
     outer.castShadow = true;
     fGroup.add(outer);
 
-    const goldTrim = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.7), frameGoldMat);
+    const goldTrim = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.66), frameGoldMat);
     goldTrim.position.z = 0.034;
     fGroup.add(goldTrim);
 
     const art = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.5, 0.66),
+      new THREE.PlaneGeometry(0.46, 0.62),
       new THREE.MeshBasicMaterial({ map: tex })
     );
     art.position.z = 0.038;
@@ -1193,35 +1193,35 @@ export function createOldLabDiorama(): OldDioramaRefs {
 
     // Tiny brass nail above the frame
     const nail = addInkHull(new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), frameGoldMat), 1.3);
-    nail.position.set(0, 0.45, 0.01);
+    nail.position.set(0, 0.43, 0.01);
     fGroup.add(nail);
 
     fGroup.rotation.z = tiltZ;
     return fGroup;
   };
 
-  // Left: President Meow ("JANJI 100%*")
+  // Left: President Meow ("JANJI 100%*") — hung proudly above the chalkboard & shelf!
   const presidentFrame = buildFramedPortrait(presTex, -0.032);
-  presidentFrame.position.set(2.8, 1.26, -2.5);
+  presidentFrame.position.set(-1.8, 2.4, -2.5);
   portraitsGroup.add(presidentFrame);
 
   // Center (Slightly Higher — Classic Official Wall Layout!): Golden "KOPI & LOGIKA" Crest
   const emblemPlaque = new THREE.Group();
-  const emblemBox = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.055), frameGoldMat));
+  const emblemBox = addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.055), frameGoldMat));
   emblemBox.castShadow = true;
   emblemPlaque.add(emblemBox);
   const emblemFace = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.36, 0.36),
+    new THREE.PlaneGeometry(0.34, 0.34),
     new THREE.MeshBasicMaterial({ map: emblemTex })
   );
   emblemFace.position.z = 0.032;
   emblemPlaque.add(emblemFace);
-  emblemPlaque.position.set(3.42, 1.62, -2.5);
+  emblemPlaque.position.set(-1.18, 2.64, -2.5);
   portraitsGroup.add(emblemPlaque);
 
   // Right: Vice President Quack ("SIAAP BOSS!")
   const vpFrame = buildFramedPortrait(vpTex, 0.026);
-  vpFrame.position.set(4.04, 1.26, -2.5);
+  vpFrame.position.set(-0.56, 2.4, -2.5);
   portraitsGroup.add(vpFrame);
 
   tagInteractive(portraitsGroup, 'portraits');
